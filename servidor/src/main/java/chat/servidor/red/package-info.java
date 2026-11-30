@@ -17,7 +17,9 @@
  *     {@code servidor.alConectarse(...)} y {@code servidor.alDesconectarse(...)}.</li>
  * <li><b>Responder:</b> {@code conexion.responderOk(peticion)} y
  *     {@code conexion.responderError(peticion, "texto")}. Llevan el dato
- *     {@code "respuestaA"} con el tipo de la peticion.</li>
+ *     {@code "respuestaA"} con el tipo de la peticion y regresan el
+ *     {@code "idPeticion"} que mando el cliente. Para agregar datos a la
+ *     respuesta: {@code ConexionCliente.respuesta(peticion, TipoMensaje.OK).put(...)}.</li>
  * </ul>
  *
  * El servidor siempre pone el remitente de los mensajes de un usuario con

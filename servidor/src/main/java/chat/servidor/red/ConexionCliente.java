@@ -21,7 +21,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Respuestas: {@link #responderOk} y {@link #responderError} mandan un
  * mensaje OK / ERROR con el dato {@code "respuestaA"} = tipo de la peticion,
  * para que el cliente sepa a que le estan contestando. ERROR lleva ademas
- * {@code "texto"} con la explicacion.
+ * {@code "texto"} con la explicacion. Si la peticion traia {@code "idPeticion"},
+ * la respuesta lo regresa igual (asi el cliente empata pregunta y respuesta).
  */
 public class ConexionCliente implements Runnable {
 
@@ -136,14 +137,26 @@ public class ConexionCliente implements Runnable {
         return false;
     }
 
+    /**
+     * Crea la respuesta (OK o ERROR) a una peticion, con "respuestaA" y el
+     * "idPeticion" que mando el cliente. Sirve para agregarle datos antes de
+     * enviarla: {@code conexion.enviar(ConexionCliente.respuesta(peticion, OK).put("x", y))}.
+     */
+    public static Mensaje respuesta(Mensaje peticion, TipoMensaje tipo) {
+        Mensaje r = new Mensaje(tipo).put("respuestaA", peticion.getTipo().name());
+        String id = peticion.get("idPeticion");
+        if (id != null) {
+            r.put("idPeticion", id);
+        }
+        return r;
+    }
+
     public boolean responderOk(Mensaje peticion) {
-        return enviar(new Mensaje(TipoMensaje.OK).put("respuestaA", peticion.getTipo().name()));
+        return enviar(respuesta(peticion, TipoMensaje.OK));
     }
 
     public boolean responderError(Mensaje peticion, String texto) {
-        return enviar(new Mensaje(TipoMensaje.ERROR)
-                .put("respuestaA", peticion.getTipo().name())
-                .put("texto", texto));
+        return enviar(respuesta(peticion, TipoMensaje.ERROR).put("texto", texto));
     }
 
     /** Usuario de esta conexion, o null si aun no inicia sesion. */

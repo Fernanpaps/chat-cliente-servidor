@@ -54,8 +54,13 @@ Cada paquete tiene un `package-info.java` que dice qué integrante es responsabl
    `https://github.com/Fernanpaps/chat-cliente-servidor.git`
    y abre el proyecto `chat-cliente-servidor` (el padre). Te muestra los módulos
    `comun`, `servidor` y `cliente`.
-4. Haz **Clean and Build** en el proyecto padre.
-5. Lee [CONTRIBUTING.md](CONTRIBUTING.md) antes de subir cualquier cambio.
+4. Haz **Clean and Build** en el proyecto padre (*Chat Cliente-Servidor*), no en un módulo.
+   Eso instala `comun` en tu repositorio de Maven. Si te sale
+   `Could not find artifact chat:comun:jar:1.0-SNAPSHOT` al correr el servidor o el
+   cliente, es que falta este paso. Repítelo cada vez que hagas Pull y cambie `comun`.
+5. Dale doble clic a **Chat - Servidor** y **Chat - Cliente** dentro de *Modules* para
+   abrirlos; así aparecen en *Projects* con su opción **Run**.
+6. Lee [CONTRIBUTING.md](CONTRIBUTING.md) antes de subir cualquier cambio.
 
 ## Cómo correrlo
 1. Crea la base de datos ejecutando `bd/esquema.sql` en MySQL.

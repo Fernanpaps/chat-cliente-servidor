@@ -75,7 +75,7 @@ Con los `.jar` el archivo `.properties` va en la misma carpeta desde donde se ej
 ### Paquete para instalar sin NetBeans
 En PowerShell, desde la carpeta del proyecto:
 ```
-powershell -ExecutionPolicy Bypass -File scriptsrmar-entrega.ps1
+powershell -ExecutionPolicy Bypass -File scripts\armar-entrega.ps1
 ```
 Compila y crea `entrega\Chat-Cliente.zip` (lo que se reparte a los compañeros: el `.jar`,
 `cliente.properties` con la IP del servidor, `Iniciar chat.bat` y un `LEEME.txt`) y

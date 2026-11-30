@@ -1,0 +1,74 @@
+package chat.comun;
+
+import java.io.Serializable;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Unidad que viaja entre cliente y servidor por el socket
+ * (con ObjectOutputStream / ObjectInputStream).
+ *
+ * TODO PROPUESTA: los integrantes 1 (servidor) y 2 (cliente) acuerdan el
+ * formato final. Si cambian algo aqui, avisen a todo el equipo porque
+ * todos los modulos dependen de esta clase.
+ */
+public class Mensaje implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    private final TipoMensaje tipo;
+    private String remitente;
+    private String destinatario;
+    private final Map<String, String> datos = new HashMap<>();
+    private final LocalDateTime fecha = LocalDateTime.now();
+
+    public Mensaje(TipoMensaje tipo) {
+        this.tipo = tipo;
+    }
+
+    public TipoMensaje getTipo() {
+        return tipo;
+    }
+
+    public String getRemitente() {
+        return remitente;
+    }
+
+    public Mensaje setRemitente(String remitente) {
+        this.remitente = remitente;
+        return this;
+    }
+
+    public String getDestinatario() {
+        return destinatario;
+    }
+
+    public Mensaje setDestinatario(String destinatario) {
+        this.destinatario = destinatario;
+        return this;
+    }
+
+    /** Datos extra segun el tipo, por ejemplo "texto", "usuario", "idGrupo". */
+    public String get(String clave) {
+        return datos.get(clave);
+    }
+
+    public Mensaje put(String clave, String valor) {
+        datos.put(clave, valor);
+        return this;
+    }
+
+    public Map<String, String> getDatos() {
+        return datos;
+    }
+
+    public LocalDateTime getFecha() {
+        return fecha;
+    }
+
+    @Override
+    public String toString() {
+        return tipo + " de=" + remitente + " para=" + destinatario + " " + datos;
+    }
+}

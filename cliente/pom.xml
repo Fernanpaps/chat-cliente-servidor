@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>chat</groupId>
+        <artifactId>chat-cliente-servidor</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>cliente</artifactId>
+    <name>Chat - Cliente</name>
+
+    <properties>
+        <!-- NetBeans usa esta clase al darle "Run" -->
+        <exec.mainClass>chat.cliente.ClienteMain</exec.mainClass>
+    </properties>
+
+    <!-- El cliente NO depende de MySQL: todo pasa por el servidor -->
+    <dependencies>
+        <dependency>
+            <groupId>chat</groupId>
+            <artifactId>comun</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-assembly-plugin</artifactId>
+                <configuration>
+                    <finalName>chat-cliente</finalName>
+                    <appendAssemblyId>false</appendAssemblyId>
+                    <archive>
+                        <manifest>
+                            <mainClass>chat.cliente.ClienteMain</mainClass>
+                        </manifest>
+                    </archive>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

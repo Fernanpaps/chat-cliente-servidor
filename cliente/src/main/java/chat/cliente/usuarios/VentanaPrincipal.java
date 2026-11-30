@@ -34,7 +34,7 @@ import javax.swing.border.TitledBorder;
  * Ventana 1 (principal): lista global de usuarios, separada en conectados y
  * desconectados. Se actualiza sola cuando alguien entra, sale o crea su cuenta.
  *
- * Doble clic en un usuario conectado abre el Chat de Usuarios con el.
+ * Doble clic en un usuario conectado abre el Chat de Usuarios con él.
  */
 public class VentanaPrincipal extends JFrame {
 
@@ -54,7 +54,7 @@ public class VentanaPrincipal extends JFrame {
     private final JButton botonGrupos = new JButton("Grupos");
     private final JLabel estado = new JLabel(" ");
     private final List<Runnable> limpieza = new ArrayList<>();
-    private Consumer<String> alAbrirChat = u -> estado.setText("El chat con usuarios llega en la parte 6");
+    private Consumer<String> alAbrirChat = u -> { };
 
     /** @param alCerrarSesion se llama despues del LOGOUT (vuelve a abrir el login) */
     public VentanaPrincipal(ConexionServidor conexion, Runnable alCerrarSesion) {

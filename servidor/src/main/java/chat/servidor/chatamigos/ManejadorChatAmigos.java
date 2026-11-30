@@ -74,7 +74,7 @@ public class ManejadorChatAmigos {
         if (enLinea && !entregado) {
             mensajes.marcarPendiente(g.id());
         }
-        Bitacora.registrar("CHAT_AMIGOS", yo, "Mensaje para " + amigo + " ("
+        Bitacora.registrar("CHAT_AMIGOS", yo, "→ " + amigo + ": " + texto + " ("
                 + (entregado ? "entregado" : "guardado hasta que se conecte") + ")");
         conexion.enviar(ConexionCliente.respuesta(m, TipoMensaje.OK).put("fecha", g.fecha().toString()));
     }
@@ -108,12 +108,33 @@ public class ManejadorChatAmigos {
         conexion.enviar(r.put("usuario", amigo));
     }
 
+    /**
+     * Manda una invitacion a un grupo como mensaje del chat de amigos (la
+     * instruccion pide que la invitacion llegue por ahi). El cliente la muestra
+     * con botones Aceptar / Rechazar.
+     */
+    public void enviarInvitacionGrupo(String de, String para, int idInvitacion, String nombreGrupo)
+            throws SQLException {
+        boolean enLinea = conexiones.estaConectado(para);
+        MensajeGuardado g = mensajes.guardar(de, para, "Te invito al grupo '" + nombreGrupo + "'", enLinea,
+                idInvitacion);
+        if (enLinea && !conexiones.enviarA(para, aMensaje(g))) {
+            mensajes.marcarPendiente(g.id());
+        }
+        Bitacora.registrar("CHAT_AMIGOS", de, "→ " + para + ": invitación al grupo '" + nombreGrupo + "'");
+    }
+
     private static Mensaje aMensaje(MensajeGuardado g) {
-        return new Mensaje(TipoMensaje.MENSAJE_AMIGO)
+        Mensaje m = new Mensaje(TipoMensaje.MENSAJE_AMIGO)
                 .setRemitente(g.remitente())
                 .setDestinatario(g.destino())
                 .put("texto", g.texto())
                 .put("id", String.valueOf(g.id()))
                 .setFecha(g.fecha());
+        if (g.invitacionGrupo() != null) {
+            m.put("invitacionGrupo", String.valueOf(g.invitacionGrupo()));
+            m.put("invitacionEstado", g.estadoInvitacion() == null ? "ELIMINADA" : g.estadoInvitacion());
+        }
+        return m;
     }
 }

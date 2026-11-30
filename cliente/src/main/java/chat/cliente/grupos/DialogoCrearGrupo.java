@@ -1,14 +1,13 @@
 package chat.cliente.grupos;
 
 import chat.cliente.usuarios.ModeloUsuarios;
-import chat.comun.Mensaje;
 import chat.comun.TipoMensaje;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Window;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -34,9 +33,13 @@ public class DialogoCrearGrupo extends JDialog {
     private final JButton botonCancelar = new JButton("Cancelar");
     private final JLabel estado = new JLabel(" ");
 
-    public DialogoCrearGrupo(Window duena, GestorGrupos gestor) {
+    private final Supplier<List<String>> amigos;
+
+    /** @param amigos de donde sacar a los amigos (solo se puede invitar a amigos) */
+    public DialogoCrearGrupo(Window duena, GestorGrupos gestor, Supplier<List<String>> amigos) {
         super(duena, "Crear grupo", ModalityType.APPLICATION_MODAL);
         this.gestor = gestor;
+        this.amigos = amigos;
         setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
 
         lista.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
@@ -48,8 +51,9 @@ public class DialogoCrearGrupo extends JDialog {
 
         JPanel centro = new JPanel(new BorderLayout(0, 4));
         centro.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
-        centro.add(new JLabel("<html>Invitar a (mínimo 2; usa Ctrl+clic para elegir varios).<br>"
-                + "<small>Las invitaciones pendientes cuentan para el mínimo de 3 integrantes.</small></html>"),
+        centro.add(new JLabel("<html>Invitar a tus amigos (mínimo 2; Ctrl+clic para elegir varios).<br>"
+                + "<small>Las invitaciones pendientes cuentan para el mínimo de 3 integrantes.<br>"
+                + "La invitación les llega por el chat de amigos.</small></html>"),
                 BorderLayout.NORTH);
         centro.add(new JScrollPane(lista), BorderLayout.CENTER);
 
@@ -75,13 +79,10 @@ public class DialogoCrearGrupo extends JDialog {
     }
 
     private void cargarUsuarios() {
-        gestor.getConexion().peticion(new Mensaje(TipoMensaje.LISTA_USUARIOS), r -> {
-            if (r.getTipo() == TipoMensaje.OK) {
-                List<String> todos = new ArrayList<>(r.getLista("conectados"));
-                todos.addAll(r.getLista("desconectados"));
-                usuarios.poner(todos);
-            }
-        });
+        usuarios.poner(amigos.get());
+        if (usuarios.isEmpty()) {
+            estado.setText("Aún no tienes amigos: agrégalos desde la ventana Usuarios");
+        }
     }
 
     private void crear() {

@@ -76,6 +76,37 @@ public class BaseDatos {
         }
     }
 
+    /**
+     * Pone al dia una BD creada con una version anterior de bd/esquema.sql
+     * (asi nadie tiene que borrar su base y volverla a crear).
+     */
+    public void actualizarEsquema() throws SQLException {
+        try (Connection con = conectar()) {
+            String bdActual = con.getCatalog();
+            if (!existe(con, "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ?"
+                    + " AND TABLE_NAME = 'mensajes_amigos' AND COLUMN_NAME = 'invitacion_grupo'", bdActual)) {
+                try (java.sql.Statement st = con.createStatement()) {
+                    st.executeUpdate("ALTER TABLE mensajes_amigos ADD COLUMN invitacion_grupo INT NULL");
+                }
+            }
+            if (existe(con, "SELECT 1 FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = ?"
+                    + " AND CONSTRAINT_NAME = 'chk_amistades_orden'", bdActual)) {
+                try (java.sql.Statement st = con.createStatement()) {
+                    st.executeUpdate("ALTER TABLE amistades DROP CHECK chk_amistades_orden");
+                }
+            }
+        }
+    }
+
+    private static boolean existe(Connection con, String sql, String bdActual) throws SQLException {
+        try (java.sql.PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, bdActual);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
     /** Direccion de la BD sin parametros, para mostrarla en la consola. */
     public String getDescripcion() {
         int i = url.indexOf('?');

@@ -128,6 +128,18 @@ public class UsuarioDAO {
         }
     }
 
+    /**
+     * Borra la cuenta. Por las llaves foraneas (ON DELETE CASCADE) se borran
+     * tambien sus amistades, invitaciones, mensajes y membresias de grupos.
+     */
+    public boolean eliminar(String usuario) throws SQLException {
+        try (Connection con = bd.conectar();
+             PreparedStatement ps = con.prepareStatement("DELETE FROM usuarios WHERE usuario = ?")) {
+            ps.setString(1, usuario);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
     private void actualizar(String sql, String usuario) throws SQLException {
         try (Connection con = bd.conectar(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, usuario);

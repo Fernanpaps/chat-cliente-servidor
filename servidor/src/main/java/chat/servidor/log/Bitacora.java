@@ -9,14 +9,20 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 /**
  * Log de TODO lo que pasa en el servidor.
@@ -55,6 +61,7 @@ public final class Bitacora {
     private static volatile Path rutaArchivo;
     private static volatile BaseDatos bd;
     private static volatile boolean avisoErrorBd;
+    private static final List<Consumer<String>> OYENTES = new CopyOnWriteArrayList<>();
 
     private Bitacora() {
     }
@@ -90,7 +97,15 @@ public final class Bitacora {
     public static void registrar(String categoria, String usuario, String descripcion) {
         LocalDateTime ahora = LocalDateTime.now();
         String quien = usuario == null ? "" : " [" + usuario + "]";
-        System.out.println("[" + ahora.format(HORA) + "] " + categoria + quien + " " + descripcion);
+        String linea = "[" + ahora.format(HORA) + "] " + categoria + quien + " " + descripcion;
+        System.out.println(linea);
+        for (Consumer<String> oyente : OYENTES) {
+            try {
+                oyente.accept(linea);
+            } catch (RuntimeException e) {
+                System.err.println("Error en un oyente del log: " + e);
+            }
+        }
 
         if (archivo == null && bd == null) {
             return;
@@ -102,6 +117,37 @@ public final class Bitacora {
         } catch (RejectedExecutionException e) {
             // la bitacora ya se detuvo (el servidor se esta cerrando)
         }
+    }
+
+    /** Avisa cada linea nueva del log (lo usa la ventana del servidor). */
+    public static void agregarOyente(Consumer<String> oyente) {
+        OYENTES.add(oyente);
+    }
+
+    /**
+     * Ultimos eventos guardados en la BD (los mas viejos primero), con el mismo
+     * formato que la consola pero con fecha completa.
+     */
+    public static List<String> historial(int limite) throws SQLException {
+        BaseDatos base = bd;
+        List<String> lineas = new ArrayList<>();
+        if (base == null) {
+            return lineas;
+        }
+        try (Connection con = base.conectar();
+             PreparedStatement ps = con.prepareStatement("SELECT fecha, categoria, usuario, descripcion"
+                     + " FROM log_eventos ORDER BY id DESC LIMIT ?")) {
+            ps.setInt(1, limite);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String usuario = rs.getString(3);
+                    lineas.add("[" + rs.getObject(1, LocalDateTime.class).format(FECHA_HORA) + "] " + rs.getString(2)
+                            + (usuario == null ? "" : " [" + usuario + "]") + " " + rs.getString(4));
+                }
+            }
+        }
+        Collections.reverse(lineas);
+        return lineas;
     }
 
     /** Registra un error con la excepcion que lo causo. */

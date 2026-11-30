@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS mensajes_amigos (
     texto         TEXT        NOT NULL,
     fecha         DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     entregado     BOOLEAN     NOT NULL DEFAULT FALSE,   -- FALSE = el destinatario aun no lo recibe
+    invitacion_grupo INT      NULL,                     -- si el mensaje es una invitacion a un grupo (id en invitaciones_grupo)
     PRIMARY KEY (id),
     INDEX idx_msg_amigos_conversacion (remitente, destinatario, fecha),
     INDEX idx_msg_amigos_pendientes (destinatario, entregado),

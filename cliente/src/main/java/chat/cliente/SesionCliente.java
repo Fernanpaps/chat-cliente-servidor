@@ -4,6 +4,8 @@ import chat.cliente.amistades.GestorAmistades;
 import chat.cliente.amistades.VentanaAmigos;
 import chat.cliente.chatamigos.GestorChatsAmigos;
 import chat.cliente.chatusuarios.GestorChatsUsuarios;
+import chat.cliente.grupos.GestorGrupos;
+import chat.cliente.grupos.VentanaGrupos;
 import chat.cliente.red.ConexionServidor;
 import chat.cliente.usuarios.VentanaPrincipal;
 import chat.comun.TipoMensaje;
@@ -22,7 +24,9 @@ public class SesionCliente {
     private final GestorChatsUsuarios chatsUsuarios;
     private final GestorAmistades amistades;
     private final GestorChatsAmigos chatsAmigos;
+    private final GestorGrupos grupos;
     private VentanaAmigos ventanaAmigos;
+    private VentanaGrupos ventanaGrupos;
 
     /** @param alCerrarSesion que hacer despues del LOGOUT (volver al login) */
     public SesionCliente(ConexionServidor conexion, Runnable alCerrarSesion) {
@@ -38,12 +42,18 @@ public class SesionCliente {
         // Parte 8 - Chat de Amigos
         chatsAmigos = new GestorChatsAmigos(conexion, amistades);
 
+        // Parte 9 - Grupos
+        grupos = new GestorGrupos(conexion);
+
         // Parte 5 - Ventana principal (lista global)
         principal = new VentanaPrincipal(conexion, this::terminar);
         principal.setAlAbrirChat(chatsUsuarios::abrir);
 
         amistades.setAvisos(principal::setEstado);
         chatsAmigos.setAvisos(principal::setEstado);
+        grupos.setAvisos(principal::setEstado);
+        grupos.alCambiar(this::actualizarBotonGrupos);
+        principal.getBotonGrupos().addActionListener(e -> abrirGrupos());
         amistades.alCambiar(this::actualizarBotonAmigos);
         principal.getBotonAmigos().addActionListener(e -> abrirAmigos());
         principal.agregarOpcionMenu("Invitar como amigo", u -> amistades.invitar(u, r ->
@@ -68,6 +78,23 @@ public class SesionCliente {
         return ventanaAmigos;
     }
 
+    /** Abre (o trae al frente) la Ventana 3 de grupos. */
+    public VentanaGrupos abrirGrupos() {
+        if (ventanaGrupos == null || !ventanaGrupos.isDisplayable()) {
+            ventanaGrupos = new VentanaGrupos(grupos);
+            ventanaGrupos.setVisible(true);
+        } else {
+            ventanaGrupos.setState(Frame.NORMAL);
+            ventanaGrupos.toFront();
+        }
+        return ventanaGrupos;
+    }
+
+    private void actualizarBotonGrupos() {
+        int n = grupos.getInvitaciones().size();
+        principal.getBotonGrupos().setText(n == 0 ? "Grupos" : "Grupos (" + n + ")");
+    }
+
     private void actualizarBotonAmigos() {
         int n = amistades.getRecibidas().size();
         principal.getBotonAmigos().setText(n == 0 ? "Amigos" : "Amigos (" + n + ")");
@@ -78,8 +105,12 @@ public class SesionCliente {
         chatsUsuarios.cerrarTodo();
         chatsAmigos.cerrarTodo();
         amistades.cerrar();
+        grupos.cerrar();
         if (ventanaAmigos != null) {
             ventanaAmigos.dispose();
+        }
+        if (ventanaGrupos != null) {
+            ventanaGrupos.dispose();
         }
         alCerrarSesion.run();
     }
@@ -90,6 +121,10 @@ public class SesionCliente {
 
     public GestorAmistades getAmistades() {
         return amistades;
+    }
+
+    public GestorGrupos getGrupos() {
+        return grupos;
     }
 
     public GestorChatsAmigos getChatsAmigos() {

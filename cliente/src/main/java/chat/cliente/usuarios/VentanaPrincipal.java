@@ -153,10 +153,9 @@ public class VentanaPrincipal extends JFrame {
         listas.add(envolver(listaDesconectados, bordeDesconectados));
         actualizarTitulos();
 
-        // Ventana 2 (amigos) la abre quien crea esta ventana; la 3 (grupos) llega en la parte 9.
+        // Las ventanas 2 (amigos) y 3 (grupos) las abre quien crea esta ventana (SesionCliente).
         botonAmigos.setToolTipText("Amigos e invitaciones");
-        botonGrupos.setEnabled(false);
-        botonGrupos.setToolTipText("Grupos (parte 9)");
+        botonGrupos.setToolTipText("Grupos e invitaciones a grupos");
         JPanel botones = new JPanel(new FlowLayout(FlowLayout.CENTER));
         botones.add(botonAmigos);
         botones.add(botonGrupos);

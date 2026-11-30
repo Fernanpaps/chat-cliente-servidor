@@ -1,9 +1,15 @@
 package chat.servidor;
 
 import chat.comun.Configuracion;
+import chat.servidor.acceso.ManejadorAcceso;
+import chat.servidor.bd.BaseDatos;
+import chat.servidor.bd.UsuarioDAO;
+import chat.servidor.log.Bitacora;
 import chat.servidor.red.Servidor;
 import java.io.IOException;
 import java.net.BindException;
+import java.nio.file.Path;
+import java.sql.SQLException;
 import java.util.Properties;
 
 /**
@@ -15,24 +21,51 @@ public class ServidorMain {
         Properties config = Configuracion.cargar("servidor.properties");
         int puerto = Integer.parseInt(config.getProperty("servidor.puerto", "5000"));
 
+        // Base de datos: sin ella el servidor no puede guardar cuentas ni historiales.
+        BaseDatos bd = new BaseDatos(config);
+        try {
+            bd.verificar();
+        } catch (SQLException e) {
+            System.err.println("No se pudo usar la base de datos " + bd.getDescripcion());
+            System.err.println(e.getMessage());
+            System.exit(1);
+            return;
+        }
+
+        // Log de eventos: consola + logs/servidor-AAAA-MM-DD.log + tabla log_eventos.
+        try {
+            Bitacora.iniciar(Path.of(config.getProperty("log.carpeta", "logs")), bd);
+        } catch (IOException e) {
+            System.err.println("No se pudo crear el archivo de log (" + e.getMessage()
+                    + "). El log solo saldra en la consola.");
+        }
+        Bitacora.registrar("BD", "Conectado a " + bd.getDescripcion());
+
         Servidor servidor = new Servidor(puerto);
+        UsuarioDAO usuarios = new UsuarioDAO(bd);
 
-        // TODO Integrante 3: inicializar la conexion a MySQL y el log de eventos.
+        // Integrante 4 - Acceso y cuentas
+        ManejadorAcceso acceso = new ManejadorAcceso(usuarios);
+        acceso.registrarEn(servidor);
 
-        // Aqui cada modulo registra lo que hace con sus tipos de mensaje, por ejemplo:
-        //   servidor.getEnrutador().registrar(TipoMensaje.LOGIN, new ManejadorLogin(...));
+        // Aqui cada modulo registra lo que hace con sus tipos de mensaje con
+        //   servidor.getEnrutador().registrar(TipoMensaje.X, manejador);
         // y si necesita enterarse de quien entra o sale:
         //   servidor.alConectarse(usuario -> ...);
         //   servidor.alDesconectarse(usuario -> ...);
 
-        Runtime.getRuntime().addShutdownHook(new Thread(servidor::detener));
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            servidor.detener();
+            Bitacora.registrar("SERVIDOR", "Servidor apagado");
+            Bitacora.detener();
+        }));
         try {
             servidor.iniciar();
         } catch (BindException e) {
-            System.err.println("El puerto " + puerto + " ya esta en uso. Cierra el otro servidor"
-                    + " o cambia servidor.puerto en servidor.properties.");
+            Bitacora.registrar("SERVIDOR", "El puerto " + puerto + " ya esta en uso. Cierra el otro"
+                    + " servidor o cambia servidor.puerto en servidor.properties.");
         } catch (IOException e) {
-            System.err.println("No se pudo iniciar el servidor: " + e.getMessage());
+            Bitacora.error("SERVIDOR", "No se pudo iniciar el servidor", e);
         }
     }
 }

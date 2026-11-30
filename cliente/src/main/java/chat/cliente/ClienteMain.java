@@ -1,7 +1,14 @@
 package chat.cliente;
 
+import chat.cliente.acceso.VentanaLogin;
+import chat.cliente.red.ConexionServidor;
+import chat.cliente.red.VentanaPruebaRed;
 import chat.comun.Configuracion;
+import java.io.IOException;
 import java.util.Properties;
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 
 /**
  * Punto de entrada del cliente. Lo corre cada companero en su computadora.
@@ -13,10 +20,37 @@ public class ClienteMain {
         String host = config.getProperty("servidor.host", "localhost");
         int puerto = Integer.parseInt(config.getProperty("servidor.puerto", "5000"));
 
-        System.out.println("Cliente de chat - servidor " + host + ":" + puerto);
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        } catch (Exception ignorada) {
+            // se queda el aspecto por defecto de Java
+        }
 
-        // TODO Integrante 2: crear la conexion compartida con el servidor
-        //      (un hilo que escuche eventos sin congelar la interfaz).
-        // TODO Integrante 4: mostrar la ventana de login.
+        System.out.println("Cliente de chat - conectando a " + host + ":" + puerto);
+        ConexionServidor conexion;
+        try {
+            conexion = ConexionServidor.conectar(host, puerto);
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(null,
+                    "No se pudo conectar al servidor " + host + ":" + puerto + "\n\n"
+                    + "Revisa que el servidor esté corriendo y que servidor.host en\n"
+                    + "cliente.properties tenga la IP correcta.",
+                    "Chat - sin conexión", JOptionPane.ERROR_MESSAGE);
+            System.exit(1);
+            return;
+        }
+        Runtime.getRuntime().addShutdownHook(new Thread(conexion::cerrar));
+
+        SwingUtilities.invokeLater(() -> mostrarLogin(conexion));
+    }
+
+    /** Abre la ventana de login; al entrar abre la ventana principal y al cerrar sesion regresa aqui. */
+    public static void mostrarLogin(ConexionServidor conexion) {
+        new VentanaLogin(conexion, usuario -> abrirPrincipal(conexion)).setVisible(true);
+    }
+
+    private static void abrirPrincipal(ConexionServidor conexion) {
+        // TODO Integrante 5: abrir la ventana principal (lista global) en lugar de la de prueba.
+        new VentanaPruebaRed(conexion, () -> mostrarLogin(conexion)).setVisible(true);
     }
 }

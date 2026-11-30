@@ -144,17 +144,46 @@ public class AmistadDAO {
         return amigos;
     }
 
-    /** @return false si no eran amigos */
+    /**
+     * Elimina la amistad y TODA la conversacion del Chat de Amigos entre los dos
+     * (requisito: al borrar un amigo se borra su conversacion). Todo en una transaccion.
+     *
+     * @return false si no eran amigos (y entonces no se borra nada)
+     */
     public boolean eliminarAmistad(String a, String b) throws SQLException {
-        try (Connection con = bd.conectar();
-             PreparedStatement ps = con.prepareStatement(
-                     "DELETE FROM amistades WHERE (usuario_a = ? AND usuario_b = ?) OR (usuario_a = ? AND usuario_b = ?)")) {
-            ps.setString(1, a);
-            ps.setString(2, b);
-            ps.setString(3, b);
-            ps.setString(4, a);
-            return ps.executeUpdate() > 0;
+        try (Connection con = bd.conectar()) {
+            con.setAutoCommit(false);
+            try {
+                int borradas;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "DELETE FROM amistades WHERE (usuario_a = ? AND usuario_b = ?) OR (usuario_a = ? AND usuario_b = ?)")) {
+                    ponerPareja(ps, a, b);
+                    borradas = ps.executeUpdate();
+                }
+                if (borradas == 0) {
+                    con.rollback();
+                    return false;
+                }
+                try (PreparedStatement ps = con.prepareStatement(
+                        "DELETE FROM mensajes_amigos WHERE (remitente = ? AND destinatario = ?)"
+                        + " OR (remitente = ? AND destinatario = ?)")) {
+                    ponerPareja(ps, a, b);
+                    ps.executeUpdate();
+                }
+                con.commit();
+                return true;
+            } catch (SQLException e) {
+                con.rollback();
+                throw e;
+            }
         }
+    }
+
+    private static void ponerPareja(PreparedStatement ps, String a, String b) throws SQLException {
+        ps.setString(1, a);
+        ps.setString(2, b);
+        ps.setString(3, b);
+        ps.setString(4, a);
     }
 
     // ------------------------------------------------------------ utilidades

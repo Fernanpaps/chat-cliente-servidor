@@ -44,14 +44,13 @@ CREATE TABLE IF NOT EXISTS invitaciones_amistad (
     CONSTRAINT fk_inv_amistad_destinatario FOREIGN KEY (destinatario) REFERENCES usuarios (usuario) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- Cada amistad se guarda una sola vez, con usuario_a < usuario_b (orden alfabetico).
+-- Cada amistad se guarda una sola vez (quien invito en usuario_a); las consultas buscan en los dos ordenes.
 CREATE TABLE IF NOT EXISTS amistades (
     usuario_a   VARCHAR(30) NOT NULL,
     usuario_b   VARCHAR(30) NOT NULL,
     desde       DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (usuario_a, usuario_b),
     INDEX idx_amistades_b (usuario_b),
-    CONSTRAINT chk_amistades_orden CHECK (usuario_a < usuario_b),
     CONSTRAINT fk_amistades_a FOREIGN KEY (usuario_a) REFERENCES usuarios (usuario) ON DELETE CASCADE,
     CONSTRAINT fk_amistades_b FOREIGN KEY (usuario_b) REFERENCES usuarios (usuario) ON DELETE CASCADE
 ) ENGINE=InnoDB;

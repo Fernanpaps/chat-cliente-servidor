@@ -1,9 +1,7 @@
 package chat.cliente;
 
 import chat.cliente.acceso.VentanaLogin;
-import chat.cliente.chatusuarios.GestorChatsUsuarios;
 import chat.cliente.red.ConexionServidor;
-import chat.cliente.usuarios.VentanaPrincipal;
 import chat.comun.Configuracion;
 import java.io.IOException;
 import java.util.Properties;
@@ -51,12 +49,6 @@ public class ClienteMain {
     }
 
     private static void abrirPrincipal(ConexionServidor conexion) {
-        GestorChatsUsuarios chatsUsuarios = new GestorChatsUsuarios(conexion);
-        VentanaPrincipal principal = new VentanaPrincipal(conexion, () -> {
-            chatsUsuarios.cerrarTodo();
-            mostrarLogin(conexion);
-        });
-        principal.setAlAbrirChat(chatsUsuarios::abrir);
-        principal.setVisible(true);
+        new SesionCliente(conexion, () -> mostrarLogin(conexion)).mostrar();
     }
 }

@@ -5,6 +5,7 @@ import chat.servidor.acceso.ManejadorAcceso;
 import chat.servidor.bd.BaseDatos;
 import chat.servidor.bd.UsuarioDAO;
 import chat.servidor.log.Bitacora;
+import chat.servidor.presencia.ManejadorPresencia;
 import chat.servidor.red.Servidor;
 import java.io.IOException;
 import java.net.BindException;
@@ -47,6 +48,9 @@ public class ServidorMain {
         // Integrante 4 - Acceso y cuentas
         ManejadorAcceso acceso = new ManejadorAcceso(usuarios);
         acceso.registrarEn(servidor);
+
+        // Integrante 5 - Lista global y presencia
+        new ManejadorPresencia(usuarios).registrarEn(servidor, acceso);
 
         // Aqui cada modulo registra lo que hace con sus tipos de mensaje con
         //   servidor.getEnrutador().registrar(TipoMensaje.X, manejador);

@@ -2,7 +2,7 @@ package chat.cliente;
 
 import chat.cliente.acceso.VentanaLogin;
 import chat.cliente.red.ConexionServidor;
-import chat.cliente.red.VentanaPruebaRed;
+import chat.cliente.usuarios.VentanaPrincipal;
 import chat.comun.Configuracion;
 import java.io.IOException;
 import java.util.Properties;
@@ -50,7 +50,7 @@ public class ClienteMain {
     }
 
     private static void abrirPrincipal(ConexionServidor conexion) {
-        // TODO Integrante 5: abrir la ventana principal (lista global) en lugar de la de prueba.
-        new VentanaPruebaRed(conexion, () -> mostrarLogin(conexion)).setVisible(true);
+        VentanaPrincipal principal = new VentanaPrincipal(conexion, () -> mostrarLogin(conexion));
+        principal.setVisible(true);
     }
 }

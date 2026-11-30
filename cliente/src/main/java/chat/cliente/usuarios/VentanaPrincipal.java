@@ -23,8 +23,10 @@ import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.ListSelectionModel;
 import javax.swing.WindowConstants;
@@ -79,6 +81,53 @@ public class VentanaPrincipal extends JFrame {
         return botonGrupos;
     }
 
+    /** Muestra un aviso corto abajo de la ventana. */
+    public void setEstado(String texto) {
+        estado.setText(texto == null || texto.isEmpty() ? " " : texto);
+    }
+
+    /**
+     * Agrega una opcion al menu de clic derecho de las dos listas de usuarios
+     * (por ejemplo "Invitar como amigo"). La accion recibe el usuario.
+     */
+    public void agregarOpcionMenu(String texto, Consumer<String> accion) {
+        for (JList<String> lista : List.of(listaConectados, listaDesconectados)) {
+            JPopupMenu menu = lista.getComponentPopupMenu();
+            if (menu == null) {
+                menu = new JPopupMenu();
+                lista.setComponentPopupMenu(menu);
+                lista.addMouseListener(new MouseAdapter() {
+                    @Override
+                    public void mousePressed(MouseEvent e) {
+                        seleccionarBajoMouse(lista, e);
+                    }
+
+                    @Override
+                    public void mouseReleased(MouseEvent e) {
+                        seleccionarBajoMouse(lista, e);
+                    }
+                });
+            }
+            JMenuItem item = new JMenuItem(texto);
+            item.addActionListener(e -> {
+                String usuario = lista.getSelectedValue();
+                if (usuario != null) {
+                    accion.accept(usuario);
+                }
+            });
+            menu.add(item);
+        }
+    }
+
+    private static void seleccionarBajoMouse(JList<String> lista, MouseEvent e) {
+        if (e.isPopupTrigger()) {
+            int i = lista.locationToIndex(e.getPoint());
+            if (i >= 0) {
+                lista.setSelectedIndex(i);
+            }
+        }
+    }
+
     // ------------------------------------------------------------ interfaz
 
     private void armar() {
@@ -104,9 +153,8 @@ public class VentanaPrincipal extends JFrame {
         listas.add(envolver(listaDesconectados, bordeDesconectados));
         actualizarTitulos();
 
-        // Ventanas 2 y 3: se activan en las partes 7 (amistades) y 9 (grupos).
-        botonAmigos.setEnabled(false);
-        botonAmigos.setToolTipText("Amigos e invitaciones (parte 7)");
+        // Ventana 2 (amigos) la abre quien crea esta ventana; la 3 (grupos) llega en la parte 9.
+        botonAmigos.setToolTipText("Amigos e invitaciones");
         botonGrupos.setEnabled(false);
         botonGrupos.setToolTipText("Grupos (parte 9)");
         JPanel botones = new JPanel(new FlowLayout(FlowLayout.CENTER));

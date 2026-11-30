@@ -2,6 +2,8 @@ package chat.servidor;
 
 import chat.comun.Configuracion;
 import chat.servidor.acceso.ManejadorAcceso;
+import chat.servidor.amistades.ManejadorAmistades;
+import chat.servidor.bd.AmistadDAO;
 import chat.servidor.bd.BaseDatos;
 import chat.servidor.bd.UsuarioDAO;
 import chat.servidor.chatusuarios.ManejadorChatUsuarios;
@@ -55,6 +57,10 @@ public class ServidorMain {
 
         // Integrante 6 - Chat de Usuarios (temporal, en memoria)
         new ManejadorChatUsuarios().registrarEn(servidor);
+
+        // Integrante 7 - Amistades e invitaciones (persistentes)
+        AmistadDAO amistades = new AmistadDAO(bd);
+        new ManejadorAmistades(usuarios, amistades).registrarEn(servidor);
 
         // Aqui cada modulo registra lo que hace con sus tipos de mensaje con
         //   servidor.getEnrutador().registrar(TipoMensaje.X, manejador);

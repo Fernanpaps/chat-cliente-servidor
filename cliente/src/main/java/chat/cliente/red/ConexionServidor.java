@@ -74,7 +74,7 @@ public class ConexionServidor {
     public static ConexionServidor get() {
         ConexionServidor c = actual;
         if (c == null) {
-            throw new IllegalStateException("No hay conexion: primero llama a ConexionServidor.conectar(...)");
+            throw new IllegalStateException("No hay conexión: primero llama a ConexionServidor.conectar(...)");
         }
         return c;
     }
@@ -108,7 +108,7 @@ public class ConexionServidor {
     /** Manda un mensaje al servidor sin esperar respuesta. Regresa de inmediato. */
     public void enviar(Mensaje mensaje) {
         if (cerrada.get()) {
-            System.err.println("No se envio (sin conexion): " + mensaje);
+            System.err.println("No se envió (sin conexión): " + mensaje);
             return;
         }
         try {
@@ -125,7 +125,7 @@ public class ConexionServidor {
             });
         } catch (RejectedExecutionException e) {
             // la conexion se cerro justo ahora
-            System.err.println("No se envio (sin conexion): " + mensaje);
+            System.err.println("No se envió (sin conexión): " + mensaje);
         }
     }
 
@@ -243,7 +243,7 @@ public class ConexionServidor {
             for (Map.Entry<String, Consumer<Mensaje>> e : sinRespuesta) {
                 ejecutar(e.getValue(), new Mensaje(TipoMensaje.ERROR)
                         .put("idPeticion", e.getKey())
-                        .put("texto", "Se perdio la conexion con el servidor"));
+                        .put("texto", "Se perdió la conexión con el servidor"));
             }
             for (Runnable oyente : oyentesDesconexion) {
                 try {
@@ -267,7 +267,7 @@ public class ConexionServidor {
     private static Mensaje errorSinConexion(Mensaje peticion) {
         return new Mensaje(TipoMensaje.ERROR)
                 .put("respuestaA", peticion.getTipo().name())
-                .put("texto", "No hay conexion con el servidor");
+                .put("texto", "No hay conexión con el servidor");
     }
 
     // ------------------------------------------------------------ datos

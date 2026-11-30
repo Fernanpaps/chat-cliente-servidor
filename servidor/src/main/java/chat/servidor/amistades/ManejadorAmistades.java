@@ -131,7 +131,7 @@ public class ManejadorAmistades {
             conexion.responderError(m, otro + " no es tu amigo");
             return;
         }
-        Bitacora.registrar("AMISTADES", yo, "Eliminó a " + otro + " de sus amigos");
+        Bitacora.registrar("AMISTADES", yo, "Eliminó a " + otro + " de sus amigos y se borró su conversación");
         conexiones.enviarA(otro, new Mensaje(TipoMensaje.ELIMINAR_AMIGO).put("usuario", yo));
         conexion.responderOk(m);
     }

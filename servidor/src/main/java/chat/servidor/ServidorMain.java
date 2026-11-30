@@ -1,7 +1,9 @@
 package chat.servidor;
 
 import chat.comun.Configuracion;
+import chat.servidor.acceso.ManejadorAcceso;
 import chat.servidor.bd.BaseDatos;
+import chat.servidor.bd.UsuarioDAO;
 import chat.servidor.log.Bitacora;
 import chat.servidor.red.Servidor;
 import java.io.IOException;
@@ -40,9 +42,14 @@ public class ServidorMain {
         Bitacora.registrar("BD", "Conectado a " + bd.getDescripcion());
 
         Servidor servidor = new Servidor(puerto);
+        UsuarioDAO usuarios = new UsuarioDAO(bd);
 
-        // Aqui cada modulo registra lo que hace con sus tipos de mensaje, por ejemplo:
-        //   servidor.getEnrutador().registrar(TipoMensaje.LOGIN, new ManejadorLogin(bd, ...));
+        // Integrante 4 - Acceso y cuentas
+        ManejadorAcceso acceso = new ManejadorAcceso(usuarios);
+        acceso.registrarEn(servidor);
+
+        // Aqui cada modulo registra lo que hace con sus tipos de mensaje con
+        //   servidor.getEnrutador().registrar(TipoMensaje.X, manejador);
         // y si necesita enterarse de quien entra o sale:
         //   servidor.alConectarse(usuario -> ...);
         //   servidor.alDesconectarse(usuario -> ...);

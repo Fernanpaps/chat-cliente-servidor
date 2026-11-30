@@ -20,9 +20,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * <li>Si no, y el mensaje trae destinatario, se lo reenvia tal cual a ese
  *     usuario (o responde ERROR si no esta conectado).</li>
  * </ol>
- *
- * Mientras el integrante 4 no registre su manejador de LOGIN, hay un login
- * de prueba que acepta cualquier usuario sin contrasena.
  */
 public class Enrutador {
 
@@ -53,7 +50,7 @@ public class Enrutador {
                 + (mensaje.getDestinatario() != null ? " para " + mensaje.getDestinatario() : ""));
 
         if (!conexion.estaIdentificado() && !PERMITIDOS_SIN_SESION.contains(tipo)) {
-            conexion.responderError(mensaje, "Primero inicia sesion");
+            conexion.responderError(mensaje, "Primero inicia sesión");
             return;
         }
         if (conexion.estaIdentificado()) {
@@ -64,12 +61,10 @@ public class Enrutador {
             ManejadorMensaje manejador = manejadores.get(tipo);
             if (manejador != null) {
                 manejador.manejar(conexion, mensaje);
-            } else if (tipo == TipoMensaje.LOGIN) {
-                loginDePrueba(conexion, mensaje);
             } else if (mensaje.getDestinatario() != null) {
                 reenviar(conexion, mensaje);
             } else {
-                conexion.responderError(mensaje, "El servidor todavia no atiende " + tipo);
+                conexion.responderError(mensaje, "El servidor todavía no atiende " + tipo);
             }
         } catch (Exception e) {
             Servidor.log("Error atendiendo " + tipo + " de " + conexion + ": " + e);
@@ -82,21 +77,7 @@ public class Enrutador {
         if (servidor.getConexiones().enviarA(destino, mensaje)) {
             Servidor.log("Reenviado " + mensaje.getTipo() + ": " + origen + " -> " + destino);
         } else {
-            origen.responderError(mensaje, destino + " no esta conectado");
-        }
-    }
-
-    /** Login temporal sin contrasena, solo para probar mientras no existe el modulo de acceso. */
-    private void loginDePrueba(ConexionCliente conexion, Mensaje mensaje) {
-        String usuario = mensaje.get("usuario");
-        if (usuario == null || usuario.isBlank()) {
-            conexion.responderError(mensaje, "Falta el usuario");
-        } else if (conexion.identificar(usuario.trim())) {
-            Servidor.log("AVISO: login de prueba sin contrasena para " + usuario.trim());
-            conexion.enviar(ConexionCliente.respuesta(mensaje, TipoMensaje.OK)
-                    .put("usuario", usuario.trim()));
-        } else {
-            conexion.responderError(mensaje, usuario.trim() + " ya tiene una sesion abierta");
+            origen.responderError(mensaje, destino + " no está conectado");
         }
     }
 }

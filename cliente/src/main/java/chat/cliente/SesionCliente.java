@@ -2,6 +2,7 @@ package chat.cliente;
 
 import chat.cliente.amistades.GestorAmistades;
 import chat.cliente.amistades.VentanaAmigos;
+import chat.cliente.chatamigos.GestorChatsAmigos;
 import chat.cliente.chatusuarios.GestorChatsUsuarios;
 import chat.cliente.red.ConexionServidor;
 import chat.cliente.usuarios.VentanaPrincipal;
@@ -20,6 +21,7 @@ public class SesionCliente {
     private final VentanaPrincipal principal;
     private final GestorChatsUsuarios chatsUsuarios;
     private final GestorAmistades amistades;
+    private final GestorChatsAmigos chatsAmigos;
     private VentanaAmigos ventanaAmigos;
 
     /** @param alCerrarSesion que hacer despues del LOGOUT (volver al login) */
@@ -33,11 +35,15 @@ public class SesionCliente {
         // Parte 7 - Amistades
         amistades = new GestorAmistades(conexion);
 
+        // Parte 8 - Chat de Amigos
+        chatsAmigos = new GestorChatsAmigos(conexion, amistades);
+
         // Parte 5 - Ventana principal (lista global)
         principal = new VentanaPrincipal(conexion, this::terminar);
         principal.setAlAbrirChat(chatsUsuarios::abrir);
 
         amistades.setAvisos(principal::setEstado);
+        chatsAmigos.setAvisos(principal::setEstado);
         amistades.alCambiar(this::actualizarBotonAmigos);
         principal.getBotonAmigos().addActionListener(e -> abrirAmigos());
         principal.agregarOpcionMenu("Invitar como amigo", u -> amistades.invitar(u, r ->
@@ -46,12 +52,14 @@ public class SesionCliente {
 
     public void mostrar() {
         principal.setVisible(true);
+        chatsAmigos.revisarPendientes();   // mensajes de amigos que llegaron mientras no estaba
     }
 
     /** Abre (o trae al frente) la Ventana 2 de amigos. */
     public VentanaAmigos abrirAmigos() {
         if (ventanaAmigos == null || !ventanaAmigos.isDisplayable()) {
             ventanaAmigos = new VentanaAmigos(conexion.getUsuario(), amistades);
+            ventanaAmigos.setAlChatear(chatsAmigos::abrir);
             ventanaAmigos.setVisible(true);
         } else {
             ventanaAmigos.setState(Frame.NORMAL);
@@ -68,6 +76,7 @@ public class SesionCliente {
     /** Despues del LOGOUT: cierra todas las ventanas de la sesion y regresa al login. */
     private void terminar() {
         chatsUsuarios.cerrarTodo();
+        chatsAmigos.cerrarTodo();
         amistades.cerrar();
         if (ventanaAmigos != null) {
             ventanaAmigos.dispose();
@@ -81,6 +90,10 @@ public class SesionCliente {
 
     public GestorAmistades getAmistades() {
         return amistades;
+    }
+
+    public GestorChatsAmigos getChatsAmigos() {
+        return chatsAmigos;
     }
 
     public GestorChatsUsuarios getChatsUsuarios() {

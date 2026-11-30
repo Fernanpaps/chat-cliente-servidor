@@ -93,8 +93,7 @@ public class Enrutador {
             conexion.responderError(mensaje, "Falta el usuario");
         } else if (conexion.identificar(usuario.trim())) {
             Servidor.log("AVISO: login de prueba sin contrasena para " + usuario.trim());
-            conexion.enviar(new Mensaje(TipoMensaje.OK)
-                    .put("respuestaA", TipoMensaje.LOGIN.name())
+            conexion.enviar(ConexionCliente.respuesta(mensaje, TipoMensaje.OK)
                     .put("usuario", usuario.trim()));
         } else {
             conexion.responderError(mensaje, usuario.trim() + " ya tiene una sesion abierta");

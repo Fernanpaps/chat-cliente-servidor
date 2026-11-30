@@ -78,7 +78,7 @@ public class ConexionCliente implements Runnable {
             return false;
         }
         this.usuario = usuario;
-        Servidor.log("Sesion iniciada: " + usuario + " (" + getDireccion() + ")");
+        Servidor.log(usuario, "Sesion iniciada desde " + getDireccion());
         servidor.notificarConexion(usuario);
         return true;
     }
@@ -94,7 +94,7 @@ public class ConexionCliente implements Runnable {
         }
         usuario = null;
         servidor.getConexiones().quitar(anterior, this);
-        Servidor.log("Sesion terminada: " + anterior);
+        Servidor.log(anterior, "Sesion terminada");
         servidor.notificarDesconexion(anterior);
     }
 

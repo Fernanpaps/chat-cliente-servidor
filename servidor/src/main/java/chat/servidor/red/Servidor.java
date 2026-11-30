@@ -1,11 +1,10 @@
 package chat.servidor.red;
 
+import chat.servidor.log.Bitacora;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketException;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -25,8 +24,6 @@ import java.util.function.Consumer;
  * </pre>
  */
 public class Servidor {
-
-    private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     private final int puerto;
     private final Conexiones conexiones = new Conexiones();
@@ -115,11 +112,13 @@ public class Servidor {
         return puerto;
     }
 
-    /**
-     * Mensaje en la consola del servidor.
-     * TODO Integrante 3: mandarlo tambien al log de eventos.
-     */
-    public static void log(String texto) {
-        System.out.println("[" + LocalTime.now().format(HORA) + "] " + texto);
+    /** Registra un evento de red en el log (consola, archivo y BD). */
+    static void log(String texto) {
+        Bitacora.registrar("RED", null, texto);
+    }
+
+    /** Registra un evento de red de un usuario en el log. */
+    static void log(String usuario, String texto) {
+        Bitacora.registrar("RED", usuario, texto);
     }
 }

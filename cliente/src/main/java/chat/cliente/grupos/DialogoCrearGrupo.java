@@ -48,7 +48,7 @@ public class DialogoCrearGrupo extends JDialog {
 
         JPanel centro = new JPanel(new BorderLayout(0, 4));
         centro.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
-        centro.add(new JLabel("<html>Invitar a (mínimo 2; usa Ctrl+clic para elegir varios).<br>"
+        centro.add(new JLabel("<html>Invitar a tus amigos (mínimo 2; usa Ctrl+clic para elegir varios).<br>"
                 + "<small>Las invitaciones pendientes cuentan para el mínimo de 3 integrantes.</small></html>"),
                 BorderLayout.NORTH);
         centro.add(new JScrollPane(lista), BorderLayout.CENTER);
@@ -74,8 +74,9 @@ public class DialogoCrearGrupo extends JDialog {
         cargarUsuarios();
     }
 
+    /** Un grupo es un conjunto de amigos: solo se ofrecen los amigos (conectados y desconectados). */
     private void cargarUsuarios() {
-        gestor.getConexion().peticion(new Mensaje(TipoMensaje.LISTA_USUARIOS), r -> {
+        gestor.getConexion().peticion(new Mensaje(TipoMensaje.LISTA_AMIGOS), r -> {
             if (r.getTipo() == TipoMensaje.OK) {
                 List<String> todos = new ArrayList<>(r.getLista("conectados"));
                 todos.addAll(r.getLista("desconectados"));

@@ -71,7 +71,7 @@ public class ServidorMain {
 
         // Integrante 9 - Administracion de grupos (minimo 3 contando invitaciones)
         GrupoDAO grupos = new GrupoDAO(bd);
-        new ManejadorGrupos(usuarios, grupos).registrarEn(servidor);
+        new ManejadorGrupos(usuarios, grupos, amistades).registrarEn(servidor);
 
         // Aqui cada modulo registra lo que hace con sus tipos de mensaje con
         //   servidor.getEnrutador().registrar(TipoMensaje.X, manejador);

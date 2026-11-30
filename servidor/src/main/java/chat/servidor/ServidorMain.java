@@ -5,9 +5,11 @@ import chat.servidor.acceso.ManejadorAcceso;
 import chat.servidor.amistades.ManejadorAmistades;
 import chat.servidor.bd.AmistadDAO;
 import chat.servidor.bd.BaseDatos;
+import chat.servidor.bd.GrupoDAO;
 import chat.servidor.bd.MensajeAmigoDAO;
 import chat.servidor.bd.UsuarioDAO;
 import chat.servidor.chatamigos.ManejadorChatAmigos;
+import chat.servidor.grupos.ManejadorGrupos;
 import chat.servidor.chatusuarios.ManejadorChatUsuarios;
 import chat.servidor.log.Bitacora;
 import chat.servidor.presencia.ManejadorPresencia;
@@ -66,6 +68,10 @@ public class ServidorMain {
 
         // Integrante 8 - Chat de Amigos (persistente)
         new ManejadorChatAmigos(amistades, new MensajeAmigoDAO(bd)).registrarEn(servidor);
+
+        // Integrante 9 - Administracion de grupos (minimo 3 contando invitaciones)
+        GrupoDAO grupos = new GrupoDAO(bd);
+        new ManejadorGrupos(usuarios, grupos, amistades).registrarEn(servidor);
 
         // Aqui cada modulo registra lo que hace con sus tipos de mensaje con
         //   servidor.getEnrutador().registrar(TipoMensaje.X, manejador);

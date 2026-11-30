@@ -1,6 +1,7 @@
 package chat.cliente.chatamigos;
 
 import chat.cliente.amistades.GestorAmistades;
+import chat.cliente.grupos.GestorGrupos;
 import chat.cliente.red.ConexionServidor;
 import chat.comun.Mensaje;
 import chat.comun.TipoMensaje;
@@ -29,6 +30,7 @@ public class GestorChatsAmigos {
     private final Map<String, VentanaChatAmigo> abiertas = new HashMap<>();
     private final List<Runnable> limpieza = new ArrayList<>();
     private Consumer<String> avisos = t -> { };
+    private GestorGrupos grupos;
 
     public GestorChatsAmigos(ConexionServidor conexion, GestorAmistades amistades) {
         this.conexion = conexion;
@@ -36,12 +38,19 @@ public class GestorChatsAmigos {
         escuchar(TipoMensaje.MENSAJE_AMIGO, this::recibir);
         escuchar(TipoMensaje.USUARIO_CONECTADO, m -> presencia(m.get("usuario"), true));
         escuchar(TipoMensaje.USUARIO_DESCONECTADO, m -> presencia(m.get("usuario"), false));
-        escuchar(TipoMensaje.ELIMINAR_AMIGO, m -> {
-            VentanaChatAmigo v = abiertas.get(m.get("usuario"));
+        // Al terminar la amistad (por cualquiera de los dos o porque borro su cuenta)
+        // la conversacion se borra en el servidor; la ventana tambien la limpia.
+        amistades.alTerminarAmistad(u -> {
+            VentanaChatAmigo v = abiertas.get(u);
             if (v != null) {
                 v.yaNoEsAmigo();
             }
         });
+    }
+
+    /** Para mostrar las invitaciones a grupos (que llegan por este chat) con botones Aceptar/Rechazar. */
+    public void setGrupos(GestorGrupos grupos) {
+        this.grupos = grupos;
     }
 
     /** Donde mostrar avisos cortos ("Tienes 3 mensajes de amigos"). */
@@ -71,7 +80,7 @@ public class GestorChatsAmigos {
         VentanaChatAmigo v = abiertas.get(amigo);
         if (v == null) {
             boolean conectado = amistades.getConectados().contains(amigo);
-            VentanaChatAmigo nueva = new VentanaChatAmigo(conexion, amigo, conectado);
+            VentanaChatAmigo nueva = new VentanaChatAmigo(conexion, amigo, conectado, grupos);
             nueva.addWindowListener(new WindowAdapter() {
                 @Override
                 public void windowClosed(WindowEvent e) {
@@ -98,7 +107,14 @@ public class GestorChatsAmigos {
         } else {
             // La ventana estaba cerrada: se abre y el historial ya incluye este mensaje.
             abrir(m.getRemitente(), false);
+            if (m.get("invitacionGrupo") == null) {
+                avisos.accept("Mensaje de tu amigo " + m.getRemitente() + ": " + recortar(m.get("texto")));
+            }
         }
+    }
+
+    static String recortar(String texto) {
+        return texto == null || texto.length() <= 40 ? texto : texto.substring(0, 40) + "…";
     }
 
     private void presencia(String usuario, boolean conectado) {

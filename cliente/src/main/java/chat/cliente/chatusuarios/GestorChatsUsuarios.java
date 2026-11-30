@@ -23,10 +23,17 @@ public class GestorChatsUsuarios {
     private final ConexionServidor conexion;
     private final Map<String, VentanaChatUsuario> abiertas = new HashMap<>();
     private final List<Runnable> limpieza = new ArrayList<>();
+    private Consumer<String> avisos = t -> { };
 
     public GestorChatsUsuarios(ConexionServidor conexion) {
         this.conexion = conexion;
         escuchar(TipoMensaje.MENSAJE_USUARIO, this::recibir);
+        escuchar(TipoMensaje.USUARIO_ELIMINADO, m -> {
+            VentanaChatUsuario v = abiertas.get(m.get("usuario"));
+            if (v != null) {
+                v.otroSeDesconecto();
+            }
+        });
         escuchar(TipoMensaje.USUARIO_DESCONECTADO, m -> {
             VentanaChatUsuario v = abiertas.get(m.get("usuario"));
             if (v != null) {
@@ -39,6 +46,11 @@ public class GestorChatsUsuarios {
                 v.otroSeConecto();
             }
         });
+    }
+
+    /** Donde mostrar avisos ("Mensaje de beto"). */
+    public void setAvisos(Consumer<String> avisos) {
+        this.avisos = avisos;
     }
 
     /** Abre (o trae al frente) la ventana de chat con ese usuario. */
@@ -76,6 +88,8 @@ public class GestorChatsUsuarios {
         } else {
             // La ventana estaba cerrada: se abre y el historial ya incluye este mensaje.
             abrir(m.getRemitente(), false);
+            String t = m.get("texto");
+            avisos.accept("Mensaje de " + m.getRemitente() + ": " + (t.length() > 40 ? t.substring(0, 40) + "…" : t));
         }
     }
 

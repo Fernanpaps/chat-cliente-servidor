@@ -4,6 +4,7 @@ import chat.comun.Mensaje;
 import chat.comun.TipoMensaje;
 import chat.servidor.bd.AmistadDAO;
 import chat.servidor.bd.Invitacion;
+import chat.servidor.bd.MensajeAmigoDAO;
 import chat.servidor.bd.Usuario;
 import chat.servidor.bd.UsuarioDAO;
 import chat.servidor.log.Bitacora;
@@ -25,7 +26,8 @@ import java.util.Set;
  * <ul>
  * <li><b>INVITACION_AMISTAD</b> {usuario} → OK {usuario, id} | ERROR</li>
  * <li><b>RESPUESTA_AMISTAD</b> {id, aceptar=true|false} → OK {usuario, aceptada} | ERROR</li>
- * <li><b>ELIMINAR_AMIGO</b> {usuario} → OK | ERROR</li>
+ * <li><b>ELIMINAR_AMIGO</b> {usuario} → OK | ERROR. Tambien borra la conversacion
+ *     del Chat de Amigos entre los dos.</li>
  * <li><b>LISTA_AMIGOS</b> {} → OK {conectados, desconectados, enviadas} y en
  *     {@link Mensaje#getMensajes()} las invitaciones recibidas pendientes
  *     (cada una INVITACION_AMISTAD con remitente, id y fecha).</li>
@@ -41,11 +43,13 @@ public class ManejadorAmistades {
 
     private final UsuarioDAO usuarios;
     private final AmistadDAO amistades;
+    private final MensajeAmigoDAO mensajesAmigos;
     private Conexiones conexiones;
 
-    public ManejadorAmistades(UsuarioDAO usuarios, AmistadDAO amistades) {
+    public ManejadorAmistades(UsuarioDAO usuarios, AmistadDAO amistades, MensajeAmigoDAO mensajesAmigos) {
         this.usuarios = usuarios;
         this.amistades = amistades;
+        this.mensajesAmigos = mensajesAmigos;
     }
 
     public void registrarEn(Servidor servidor) {
@@ -131,7 +135,9 @@ public class ManejadorAmistades {
             conexion.responderError(m, otro + " no es tu amigo");
             return;
         }
-        Bitacora.registrar("AMISTADES", yo, "Eliminó a " + otro + " de sus amigos");
+        int borrados = mensajesAmigos.borrarConversacion(yo, otro);
+        Bitacora.registrar("AMISTADES", yo, "Eliminó a " + otro + " de sus amigos y se borró su conversación ("
+                + borrados + " mensaje(s))");
         conexiones.enviarA(otro, new Mensaje(TipoMensaje.ELIMINAR_AMIGO).put("usuario", yo));
         conexion.responderOk(m);
     }

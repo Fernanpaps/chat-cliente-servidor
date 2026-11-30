@@ -78,7 +78,7 @@ public class ManejadorChatUsuarios {
             conexion.responderError(m, otro + " no está conectado");
             return;
         }
-        Bitacora.registrar("CHAT_USUARIOS", yo, "Mensaje para " + otro + " (" + texto.length() + " caracteres)");
+        Bitacora.registrar("CHAT_USUARIOS", yo, "→ " + otro + ": " + texto);
         conexion.enviar(ConexionCliente.respuesta(m, TipoMensaje.OK)
                 .put("fecha", copia.getFecha().toString()));
     }

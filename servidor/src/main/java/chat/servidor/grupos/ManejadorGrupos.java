@@ -2,11 +2,13 @@ package chat.servidor.grupos;
 
 import chat.comun.Mensaje;
 import chat.comun.TipoMensaje;
+import chat.servidor.bd.AmistadDAO;
 import chat.servidor.bd.Grupo;
 import chat.servidor.bd.GrupoDAO;
 import chat.servidor.bd.InvitacionGrupo;
 import chat.servidor.bd.Usuario;
 import chat.servidor.bd.UsuarioDAO;
+import chat.servidor.chatamigos.ManejadorChatAmigos;
 import chat.servidor.log.Bitacora;
 import chat.servidor.red.ConexionCliente;
 import chat.servidor.red.Conexiones;
@@ -28,6 +30,8 @@ import java.util.Set;
  *     Y las invitaciones pendientes. Por eso al crearlo hay que invitar al menos a 2.</li>
  * <li>Si en algun momento quedan menos de 3 (alguien rechaza, sale o lo sacan),
  *     el grupo se borra con todo y sus mensajes.</li>
+ * <li>Solo se invita a AMIGOS del que invita, y la invitacion llega como mensaje
+ *     en el chat de amigos (ademas de la ventana de grupos).</li>
  * <li>Solo el dueno invita, saca miembros, cambia el nombre o borra el grupo.</li>
  * <li>Si el dueno sale, el grupo pasa al miembro mas antiguo.</li>
  * </ul>
@@ -53,11 +57,19 @@ public class ManejadorGrupos {
 
     private final UsuarioDAO usuarios;
     private final GrupoDAO grupos;
+    private final AmistadDAO amistades;
+    private final ManejadorChatAmigos chatAmigos;
     private Conexiones conexiones;
 
-    public ManejadorGrupos(UsuarioDAO usuarios, GrupoDAO grupos) {
+    /**
+     * @param amistades  para revisar que solo se invite a amigos
+     * @param chatAmigos para mandar la invitacion por el chat de amigos
+     */
+    public ManejadorGrupos(UsuarioDAO usuarios, GrupoDAO grupos, AmistadDAO amistades, ManejadorChatAmigos chatAmigos) {
         this.usuarios = usuarios;
         this.grupos = grupos;
+        this.amistades = amistades;
+        this.chatAmigos = chatAmigos;
     }
 
     public void registrarEn(Servidor servidor) {
@@ -93,6 +105,11 @@ public class ManejadorGrupos {
                 return;
             }
             if (!u.get().usuario().equals(yo)) {
+                if (!amistades.sonAmigos(yo, u.get().usuario())) {
+                    conexion.responderError(m, "Solo puedes invitar a tus amigos: " + u.get().usuario()
+                            + " no es tu amigo");
+                    return;
+                }
                 invitados.add(u.get().usuario());
             }
         }
@@ -105,7 +122,7 @@ public class ManejadorGrupos {
         int id = grupos.crear(nombre, yo, new ArrayList<>(invitados));
         Bitacora.registrar("GRUPOS", yo, "Creó el grupo '" + nombre + "' (id " + id + ") e invitó a " + invitados);
         for (String invitado : invitados) {
-            avisar(invitado, yo + " te invitó al grupo '" + nombre + "'");
+            invitarPorChat(yo, invitado, id, nombre);
         }
         conexion.enviar(ConexionCliente.respuesta(m, TipoMensaje.OK).put("grupo", String.valueOf(id)));
     }
@@ -133,9 +150,13 @@ public class ManejadorGrupos {
             conexion.responderError(m, otro + " ya tiene una invitación pendiente");
             return;
         }
+        if (!amistades.sonAmigos(yo, otro)) {
+            conexion.responderError(m, "Solo puedes invitar a tus amigos: " + otro + " no es tu amigo");
+            return;
+        }
         grupos.invitar(id, otro, yo);
         Bitacora.registrar("GRUPOS", yo, "Invitó a " + otro + " al grupo '" + g.get().nombre() + "'");
-        avisar(otro, yo + " te invitó al grupo '" + g.get().nombre() + "'");
+        invitarPorChat(yo, otro, id, g.get().nombre());
         avisarATodos(afectados(id), null, otro + " fue invitado a '" + g.get().nombre() + "'");
         conexion.responderOk(m);
     }
@@ -326,6 +347,62 @@ public class ManejadorGrupos {
         avisarATodos(avisarA, null, "El grupo '" + nombre + "' se eliminó porque quedaron menos de "
                 + MINIMO + " integrantes");
         return true;
+    }
+
+    /** La invitacion llega como mensaje en el chat de amigos y ademas refresca la ventana de grupos. */
+    private void invitarPorChat(String de, String para, int grupoId, String nombre) throws SQLException {
+        Optional<InvitacionGrupo> inv = grupos.invitacionPendiente(grupoId, para);
+        if (inv.isPresent()) {
+            chatAmigos.enviarInvitacionGrupo(de, para, inv.get().id(), nombre);
+        }
+        avisar(para, de + " te invitó al grupo '" + nombre + "'");
+    }
+
+    /**
+     * Antes de borrar una cuenta: sale de todos sus grupos (pasando el dueno o
+     * borrando el grupo si no se cumple el minimo), cancela sus invitaciones
+     * pendientes y pasa las invitaciones que mando a nombre del dueno actual.
+     */
+    public synchronized void cuentaEliminada(String usuario) {
+        try {
+            for (Grupo g : grupos.gruposDe(usuario)) {
+                Set<String> antes = afectados(g.id());
+                antes.remove(usuario);
+                if (g.dueno().equals(usuario)) {
+                    String nuevo = null;
+                    for (String miembro : grupos.miembros(g.id())) {
+                        if (!miembro.equals(usuario)) {
+                            nuevo = miembro;
+                            break;
+                        }
+                    }
+                    if (nuevo == null) {
+                        grupos.eliminar(g.id());
+                        Bitacora.registrar("GRUPOS", usuario, "Cuenta eliminada: se borró su grupo '" + g.nombre()
+                                + "' (no quedaban miembros)");
+                        avisarATodos(antes, null, "El grupo '" + g.nombre() + "' se eliminó porque su dueño borró su cuenta");
+                        continue;
+                    }
+                    grupos.cambiarDueno(g.id(), nuevo);
+                }
+                grupos.quitarMiembro(g.id(), usuario);
+                Bitacora.registrar("GRUPOS", usuario, "Cuenta eliminada: salió del grupo '" + g.nombre() + "'");
+                if (!verificarMinimo(g.id(), g.nombre(), antes)) {
+                    avisarATodos(antes, null, usuario + " eliminó su cuenta y salió de '" + g.nombre() + "'");
+                }
+            }
+            for (InvitacionGrupo inv : grupos.invitacionesDe(usuario)) {
+                Set<String> antes = afectados(inv.grupoId());
+                antes.remove(usuario);
+                grupos.cancelarInvitacion(inv.grupoId(), usuario);
+                if (!verificarMinimo(inv.grupoId(), inv.nombreGrupo(), antes)) {
+                    avisarATodos(antes, null, "Se canceló la invitación de " + usuario + " a '" + inv.nombreGrupo() + "'");
+                }
+            }
+            grupos.reasignarInvitaciones(usuario);
+        } catch (SQLException e) {
+            Bitacora.error("GRUPOS", "No se pudieron actualizar los grupos de " + usuario, e);
+        }
     }
 
     /** Miembros + invitados pendientes de un grupo. */

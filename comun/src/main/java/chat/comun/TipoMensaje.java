@@ -17,12 +17,14 @@ public enum TipoMensaje {
     CUENTA_BLOQUEADA,
     RECUPERAR_ACCESO,
     LOGOUT,
+    ELIMINAR_CUENTA,
 
     // Integrante 5 - Lista global y presencia
     LISTA_USUARIOS,
     USUARIO_CONECTADO,
     USUARIO_DESCONECTADO,
     USUARIO_CREADO,
+    USUARIO_ELIMINADO,
 
     // Integrante 6 - Chat de Usuarios (temporal)
     MENSAJE_USUARIO,

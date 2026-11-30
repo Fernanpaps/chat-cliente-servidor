@@ -25,7 +25,6 @@ import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.WindowConstants;
 import javax.swing.border.TitledBorder;
@@ -54,8 +53,6 @@ public class VentanaAmigos extends JFrame {
     private final TitledBorder bDesconectados = BorderFactory.createTitledBorder("");
     private final TitledBorder bRecibidas = BorderFactory.createTitledBorder("");
     private final TitledBorder bEnviadas = BorderFactory.createTitledBorder("");
-    private final JTextField campoInvitar = new JTextField(14);
-    private final JButton botonInvitar = new JButton("Enviar invitación");
     private final JButton botonChatear = new JButton("Chatear");
     private final JButton botonEliminar = new JButton("Eliminar amigo");
     private final JButton botonAceptar = new JButton("Aceptar");
@@ -87,10 +84,11 @@ public class VentanaAmigos extends JFrame {
     private void armar() {
         setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
 
-        JPanel arriba = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 8));
-        arriba.add(new JLabel("Invitar a:"));
-        arriba.add(campoInvitar);
-        arriba.add(botonInvitar);
+        // Los amigos se agregan desde la ventana 1 (Usuarios), como piden las instrucciones.
+        JPanel arriba = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
+        JLabel ayuda = new JLabel("Para agregar un amigo, selecciónalo en la ventana Usuarios y da \"Agregar amigo\".");
+        ayuda.setForeground(GRIS.darker());
+        arriba.add(ayuda);
 
         prepararLista(listaConectados, VERDE);
         prepararLista(listaDesconectados, GRIS);
@@ -139,11 +137,9 @@ public class VentanaAmigos extends JFrame {
         getContentPane().add(arriba, BorderLayout.NORTH);
         getContentPane().add(centro, BorderLayout.CENTER);
         getContentPane().add(estado, BorderLayout.SOUTH);
-        getRootPane().setDefaultButton(botonInvitar);
         setSize(560, 500);
         setLocationByPlatform(true);
 
-        botonInvitar.addActionListener(e -> invitar());
         botonAceptar.addActionListener(e -> responder(true));
         botonRechazar.addActionListener(e -> responder(false));
         botonEliminar.addActionListener(e -> eliminar());
@@ -209,24 +205,6 @@ public class VentanaAmigos extends JFrame {
         botonAceptar.setEnabled(!recibidas.isEmpty());
         botonRechazar.setEnabled(!recibidas.isEmpty());
         repaint();
-    }
-
-    private void invitar() {
-        String usuario = campoInvitar.getText().trim();
-        if (usuario.isEmpty()) {
-            mostrar("Escribe el usuario que quieres invitar", true);
-            return;
-        }
-        botonInvitar.setEnabled(false);
-        gestor.invitar(usuario, r -> {
-            botonInvitar.setEnabled(true);
-            if (r.getTipo() == TipoMensaje.OK) {
-                campoInvitar.setText("");
-                mostrar("Invitación enviada a " + r.get("usuario"), false);
-            } else {
-                mostrar(r.get("texto"), true);
-            }
-        });
     }
 
     private void responder(boolean aceptar) {

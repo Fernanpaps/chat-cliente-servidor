@@ -26,6 +26,7 @@ import java.util.Set;
  *
  * <h2>Reglas</h2>
  * <ul>
+ * <li>Un grupo es un conjunto de AMIGOS: el dueno solo puede invitar a sus amigos.</li>
  * <li>Un grupo necesita minimo {@value #MINIMO} integrantes. Cuentan los miembros
  *     Y las invitaciones pendientes. Por eso al crearlo hay que invitar al menos a 2.</li>
  * <li>Si en algun momento quedan menos de 3 (alguien rechaza, sale o lo sacan),
@@ -104,14 +105,15 @@ public class ManejadorGrupos {
                 conexion.responderError(m, "El usuario " + escrito.trim() + " no existe");
                 return;
             }
-            if (!u.get().usuario().equals(yo)) {
-                if (!amistades.sonAmigos(yo, u.get().usuario())) {
-                    conexion.responderError(m, "Solo puedes invitar a tus amigos: " + u.get().usuario()
-                            + " no es tu amigo");
-                    return;
-                }
-                invitados.add(u.get().usuario());
+            String invitado = u.get().usuario();
+            if (invitado.equals(yo)) {
+                continue;
             }
+            if (!amistades.sonAmigos(yo, invitado)) {
+                conexion.responderError(m, "Solo puedes invitar a tus amigos: " + invitado + " no es tu amigo");
+                return;
+            }
+            invitados.add(invitado);
         }
         if (invitados.size() < MINIMO - 1) {
             conexion.responderError(m, "Un grupo necesita mínimo " + MINIMO

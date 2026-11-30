@@ -2,7 +2,11 @@ package chat.comun;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -57,6 +61,21 @@ public class Mensaje implements Serializable {
     public Mensaje put(String clave, String valor) {
         datos.put(clave, valor);
         return this;
+    }
+
+    /** Guarda una lista de textos (sin saltos de linea) en un solo dato. */
+    public Mensaje putLista(String clave, Collection<String> valores) {
+        datos.put(clave, String.join("\n", valores));
+        return this;
+    }
+
+    /** Lee una lista guardada con {@link #putLista}. Si no existe, regresa una lista vacia. */
+    public List<String> getLista(String clave) {
+        String valor = datos.get(clave);
+        if (valor == null || valor.isEmpty()) {
+            return new ArrayList<>();
+        }
+        return new ArrayList<>(Arrays.asList(valor.split("\n")));
     }
 
     public Map<String, String> getDatos() {

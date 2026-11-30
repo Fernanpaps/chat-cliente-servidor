@@ -133,7 +133,7 @@ public class VentanaGrupos extends JFrame {
         listasDetalle.add(envolver(listaMiembros, bMiembros));
         listasDetalle.add(envolver(listaPendientes, bPendientes));
         JPanel filaInvitar = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
-        filaInvitar.add(new JLabel("Invitar:"));
+        filaInvitar.add(new JLabel("Invitar amigo:"));
         filaInvitar.add(campoInvitar);
         filaInvitar.add(botonInvitar);
         JPanel filaDueno = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));

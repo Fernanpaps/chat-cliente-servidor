@@ -2,6 +2,7 @@ package chat.servidor.grupos;
 
 import chat.comun.Mensaje;
 import chat.comun.TipoMensaje;
+import chat.servidor.bd.AmistadDAO;
 import chat.servidor.bd.Grupo;
 import chat.servidor.bd.GrupoDAO;
 import chat.servidor.bd.InvitacionGrupo;
@@ -24,6 +25,7 @@ import java.util.Set;
  *
  * <h2>Reglas</h2>
  * <ul>
+ * <li>Un grupo es un conjunto de AMIGOS: el dueno solo puede invitar a sus amigos.</li>
  * <li>Un grupo necesita minimo {@value #MINIMO} integrantes. Cuentan los miembros
  *     Y las invitaciones pendientes. Por eso al crearlo hay que invitar al menos a 2.</li>
  * <li>Si en algun momento quedan menos de 3 (alguien rechaza, sale o lo sacan),
@@ -53,11 +55,13 @@ public class ManejadorGrupos {
 
     private final UsuarioDAO usuarios;
     private final GrupoDAO grupos;
+    private final AmistadDAO amistades;
     private Conexiones conexiones;
 
-    public ManejadorGrupos(UsuarioDAO usuarios, GrupoDAO grupos) {
+    public ManejadorGrupos(UsuarioDAO usuarios, GrupoDAO grupos, AmistadDAO amistades) {
         this.usuarios = usuarios;
         this.grupos = grupos;
+        this.amistades = amistades;
     }
 
     public void registrarEn(Servidor servidor) {
@@ -92,9 +96,15 @@ public class ManejadorGrupos {
                 conexion.responderError(m, "El usuario " + escrito.trim() + " no existe");
                 return;
             }
-            if (!u.get().usuario().equals(yo)) {
-                invitados.add(u.get().usuario());
+            String invitado = u.get().usuario();
+            if (invitado.equals(yo)) {
+                continue;
             }
+            if (!amistades.sonAmigos(yo, invitado)) {
+                conexion.responderError(m, invitado + " no es tu amigo: un grupo solo puede tener amigos");
+                return;
+            }
+            invitados.add(invitado);
         }
         if (invitados.size() < MINIMO - 1) {
             conexion.responderError(m, "Un grupo necesita mínimo " + MINIMO
@@ -131,6 +141,10 @@ public class ManejadorGrupos {
         }
         if (grupos.tieneInvitacionPendiente(id, otro)) {
             conexion.responderError(m, otro + " ya tiene una invitación pendiente");
+            return;
+        }
+        if (!amistades.sonAmigos(yo, otro)) {
+            conexion.responderError(m, otro + " no es tu amigo: solo puedes invitar a tus amigos");
             return;
         }
         grupos.invitar(id, otro, yo);

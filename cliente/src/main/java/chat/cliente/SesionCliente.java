@@ -3,6 +3,7 @@ package chat.cliente;
 import chat.cliente.amistades.GestorAmistades;
 import chat.cliente.amistades.VentanaAmigos;
 import chat.cliente.chatamigos.GestorChatsAmigos;
+import chat.cliente.chatgrupos.GestorChatsGrupos;
 import chat.cliente.chatusuarios.GestorChatsUsuarios;
 import chat.cliente.grupos.GestorGrupos;
 import chat.cliente.grupos.VentanaGrupos;
@@ -25,6 +26,7 @@ public class SesionCliente {
     private final GestorAmistades amistades;
     private final GestorChatsAmigos chatsAmigos;
     private final GestorGrupos grupos;
+    private final GestorChatsGrupos chatsGrupos;
     private VentanaAmigos ventanaAmigos;
     private VentanaGrupos ventanaGrupos;
 
@@ -44,6 +46,9 @@ public class SesionCliente {
 
         // Parte 9 - Grupos
         grupos = new GestorGrupos(conexion);
+
+        // Parte 10 - Chat de Grupos
+        chatsGrupos = new GestorChatsGrupos(conexion, grupos);
 
         // Parte 5 - Ventana principal (lista global)
         principal = new VentanaPrincipal(conexion, this::terminar);
@@ -82,6 +87,7 @@ public class SesionCliente {
     public VentanaGrupos abrirGrupos() {
         if (ventanaGrupos == null || !ventanaGrupos.isDisplayable()) {
             ventanaGrupos = new VentanaGrupos(grupos);
+            ventanaGrupos.setAlAbrirChat(g -> chatsGrupos.abrir(g.get("grupo"), g.get("nombre")));
             ventanaGrupos.setVisible(true);
         } else {
             ventanaGrupos.setState(Frame.NORMAL);
@@ -104,6 +110,7 @@ public class SesionCliente {
     private void terminar() {
         chatsUsuarios.cerrarTodo();
         chatsAmigos.cerrarTodo();
+        chatsGrupos.cerrarTodo();
         amistades.cerrar();
         grupos.cerrar();
         if (ventanaAmigos != null) {
@@ -121,6 +128,10 @@ public class SesionCliente {
 
     public GestorAmistades getAmistades() {
         return amistades;
+    }
+
+    public GestorChatsGrupos getChatsGrupos() {
+        return chatsGrupos;
     }
 
     public GestorGrupos getGrupos() {

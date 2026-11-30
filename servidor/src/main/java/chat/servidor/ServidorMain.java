@@ -4,6 +4,7 @@ import chat.comun.Configuracion;
 import chat.servidor.acceso.ManejadorAcceso;
 import chat.servidor.bd.BaseDatos;
 import chat.servidor.bd.UsuarioDAO;
+import chat.servidor.chatusuarios.ManejadorChatUsuarios;
 import chat.servidor.log.Bitacora;
 import chat.servidor.presencia.ManejadorPresencia;
 import chat.servidor.red.Servidor;
@@ -51,6 +52,9 @@ public class ServidorMain {
 
         // Integrante 5 - Lista global y presencia
         new ManejadorPresencia(usuarios).registrarEn(servidor, acceso);
+
+        // Integrante 6 - Chat de Usuarios (temporal, en memoria)
+        new ManejadorChatUsuarios().registrarEn(servidor);
 
         // Aqui cada modulo registra lo que hace con sus tipos de mensaje con
         //   servidor.getEnrutador().registrar(TipoMensaje.X, manejador);

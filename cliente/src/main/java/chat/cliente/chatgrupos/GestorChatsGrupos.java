@@ -25,6 +25,11 @@ public class GestorChatsGrupos {
     private final Map<String, VentanaChatGrupo> abiertas = new HashMap<>();
     private final Runnable alCambiarGrupos = this::revisarGrupos;
     private final Consumer<Mensaje> alRecibir = this::recibir;
+    private Consumer<String> avisos = t -> { };
+
+    public void setAvisos(Consumer<String> avisos) {
+        this.avisos = avisos;
+    }
 
     public GestorChatsGrupos(ConexionServidor conexion, GestorGrupos grupos) {
         this.conexion = conexion;
@@ -68,6 +73,7 @@ public class GestorChatsGrupos {
         } else {
             // La ventana estaba cerrada: se abre y el historial ya incluye este mensaje.
             abrir(m.get("grupo"), m.get("nombre"), false);
+            avisos.accept("Mensaje en el grupo '" + m.get("nombre") + "' de " + m.getRemitente());
         }
     }
 

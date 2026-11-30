@@ -26,14 +26,25 @@ public class MensajeAmigoDAO {
     /** Guarda un mensaje y lo regresa con su id y la fecha que puso MySQL. */
     public MensajeGuardado guardar(String remitente, String destinatario, String texto, boolean entregado)
             throws SQLException {
+        return guardar(remitente, destinatario, texto, entregado, null);
+    }
+
+    /**
+     * Guarda un mensaje; si {@code invitacionGrupo} no es null, el mensaje es una
+     * invitacion a un grupo que se manda por el chat de amigos.
+     */
+    public MensajeGuardado guardar(String remitente, String destinatario, String texto, boolean entregado,
+            Integer invitacionGrupo) throws SQLException {
         try (Connection con = bd.conectar();
              PreparedStatement ps = con.prepareStatement(
-                     "INSERT INTO mensajes_amigos (remitente, destinatario, texto, entregado) VALUES (?, ?, ?, ?)",
+                     "INSERT INTO mensajes_amigos (remitente, destinatario, texto, entregado, invitacion_grupo)"
+                     + " VALUES (?, ?, ?, ?, ?)",
                      Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, remitente);
             ps.setString(2, destinatario);
             ps.setString(3, texto);
             ps.setBoolean(4, entregado);
+            ps.setObject(5, invitacionGrupo);
             ps.executeUpdate();
             long id;
             try (ResultSet rs = ps.getGeneratedKeys()) {
@@ -45,7 +56,8 @@ public class MensajeAmigoDAO {
                 try (ResultSet rs = q.executeQuery()) {
                     rs.next();
                     return new MensajeGuardado(id, remitente, destinatario, texto,
-                            rs.getObject(1, LocalDateTime.class));
+                            rs.getObject(1, LocalDateTime.class), invitacionGrupo,
+                            invitacionGrupo == null ? null : "PENDIENTE");
                 }
             }
         }
@@ -53,9 +65,10 @@ public class MensajeAmigoDAO {
 
     /** Ultimos {@code limite} mensajes entre dos amigos, del mas viejo al mas nuevo. */
     public List<MensajeGuardado> historial(String a, String b, int limite) throws SQLException {
-        String sql = "SELECT id, remitente, destinatario, texto, fecha FROM mensajes_amigos"
-                + " WHERE (remitente = ? AND destinatario = ?) OR (remitente = ? AND destinatario = ?)"
-                + " ORDER BY fecha DESC, id DESC LIMIT ?";
+        String sql = "SELECT m.id, m.remitente, m.destinatario, m.texto, m.fecha, m.invitacion_grupo, ig.estado"
+                + " FROM mensajes_amigos m LEFT JOIN invitaciones_grupo ig ON ig.id = m.invitacion_grupo"
+                + " WHERE (m.remitente = ? AND m.destinatario = ?) OR (m.remitente = ? AND m.destinatario = ?)"
+                + " ORDER BY m.fecha DESC, m.id DESC LIMIT ?";
         List<MensajeGuardado> lista = new ArrayList<>();
         try (Connection con = bd.conectar(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, a);
@@ -75,8 +88,9 @@ public class MensajeAmigoDAO {
 
     /** Mensajes que le mandaron a este usuario y todavia no recibe (de todos sus amigos). */
     public List<MensajeGuardado> noEntregados(String destinatario) throws SQLException {
-        String sql = "SELECT id, remitente, destinatario, texto, fecha FROM mensajes_amigos"
-                + " WHERE destinatario = ? AND entregado = FALSE ORDER BY fecha, id";
+        String sql = "SELECT m.id, m.remitente, m.destinatario, m.texto, m.fecha, m.invitacion_grupo, ig.estado"
+                + " FROM mensajes_amigos m LEFT JOIN invitaciones_grupo ig ON ig.id = m.invitacion_grupo"
+                + " WHERE m.destinatario = ? AND m.entregado = FALSE ORDER BY m.fecha, m.id";
         List<MensajeGuardado> lista = new ArrayList<>();
         try (Connection con = bd.conectar(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, destinatario);
@@ -110,8 +124,21 @@ public class MensajeAmigoDAO {
         }
     }
 
+    /** Borra toda la conversacion entre dos usuarios (al terminar la amistad). */
+    public int borrarConversacion(String a, String b) throws SQLException {
+        try (Connection con = bd.conectar();
+             PreparedStatement ps = con.prepareStatement("DELETE FROM mensajes_amigos"
+                     + " WHERE (remitente = ? AND destinatario = ?) OR (remitente = ? AND destinatario = ?)")) {
+            ps.setString(1, a);
+            ps.setString(2, b);
+            ps.setString(3, b);
+            ps.setString(4, a);
+            return ps.executeUpdate();
+        }
+    }
+
     private static MensajeGuardado leer(ResultSet rs) throws SQLException {
-        return new MensajeGuardado(rs.getLong("id"), rs.getString("remitente"), rs.getString("destinatario"),
-                rs.getString("texto"), rs.getObject("fecha", LocalDateTime.class));
+        return new MensajeGuardado(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4),
+                rs.getObject(5, LocalDateTime.class), rs.getObject(6, Integer.class), rs.getString(7));
     }
 }

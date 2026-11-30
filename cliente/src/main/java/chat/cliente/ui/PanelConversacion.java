@@ -109,6 +109,14 @@ public class PanelConversacion extends JPanel {
         escribir("— " + texto + " —\n\n", a);
     }
 
+    /** Inserta un componente (por ejemplo botones Aceptar/Rechazar) al final de la conversacion. */
+    public void agregarComponente(javax.swing.JComponent componente) {
+        SimpleAttributeSet a = new SimpleAttributeSet();
+        StyleConstants.setComponent(a, componente);
+        escribir(" ", a);
+        escribir("\n\n", new SimpleAttributeSet());
+    }
+
     public void limpiar() {
         area.setText("");
     }

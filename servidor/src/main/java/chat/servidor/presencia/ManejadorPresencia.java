@@ -22,7 +22,8 @@ import java.util.Set;
  *     {@link Mensaje#getLista}; no incluyen a quien pregunta).</li>
  * <li>Avisos que el servidor manda solo, a todos los demas conectados:
  *     <b>USUARIO_CONECTADO</b> {usuario}, <b>USUARIO_DESCONECTADO</b> {usuario}
- *     y <b>USUARIO_CREADO</b> {usuario} (cuenta nueva, aparece como desconectada).</li>
+ *     <b>USUARIO_CREADO</b> {usuario} (cuenta nueva, aparece como desconectada) y
+ *     <b>USUARIO_ELIMINADO</b> {usuario} (borro su cuenta: desaparece de las listas).</li>
  * </ul>
  */
 public class ManejadorPresencia {
@@ -41,6 +42,11 @@ public class ManejadorPresencia {
         servidor.alConectarse(this::conectado);
         servidor.alDesconectarse(this::desconectado);
         acceso.alCrearCuenta(this::cuentaNueva);
+        acceso.alEliminarCuenta(this::cuentaEliminada);
+    }
+
+    private void cuentaEliminada(String usuario) {
+        conexiones.enviarATodos(new Mensaje(TipoMensaje.USUARIO_ELIMINADO).put("usuario", usuario));
     }
 
     void lista(ConexionCliente conexion, Mensaje m) throws SQLException {

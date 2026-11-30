@@ -52,11 +52,16 @@ public class VentanaPrincipal extends JFrame {
     private final TitledBorder bordeConectados = BorderFactory.createTitledBorder("");
     private final TitledBorder bordeDesconectados = BorderFactory.createTitledBorder("");
     private final JButton botonSalir = new JButton("Cerrar sesión");
+    private final JButton botonEliminarCuenta = new JButton("Eliminar cuenta");
+    private final JButton botonMensaje = new JButton("Enviar mensaje");
+    private final JButton botonAgregarAmigo = new JButton("Agregar amigo");
     private final JButton botonAmigos = new JButton("Amigos");
     private final JButton botonGrupos = new JButton("Grupos");
+    private final JButton botonNotificaciones = new JButton("Notificaciones");
     private final JLabel estado = new JLabel(" ");
     private final List<Runnable> limpieza = new ArrayList<>();
     private Consumer<String> alAbrirChat = u -> { };
+    private Consumer<String> alAgregarAmigo = u -> { };
 
     /** @param alCerrarSesion se llama despues del LOGOUT (vuelve a abrir el login) */
     public VentanaPrincipal(ConexionServidor conexion, Runnable alCerrarSesion) {
@@ -71,6 +76,15 @@ public class VentanaPrincipal extends JFrame {
     /** Lo que pasa al dar doble clic en un usuario conectado (lo pone el Chat de Usuarios). */
     public void setAlAbrirChat(Consumer<String> accion) {
         this.alAbrirChat = accion;
+    }
+
+    /** Que hacer con "Agregar amigo" (manda la invitacion de amistad al usuario seleccionado). */
+    public void setAlAgregarAmigo(Consumer<String> accion) {
+        this.alAgregarAmigo = accion;
+    }
+
+    public JButton getBotonNotificaciones() {
+        return botonNotificaciones;
     }
 
     public JButton getBotonAmigos() {
@@ -131,7 +145,8 @@ public class VentanaPrincipal extends JFrame {
     // ------------------------------------------------------------ interfaz
 
     private void armar() {
-        setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        // Cerrar esta ventana = cerrar sesion y salir (se pregunta antes).
+        setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
 
         JLabel hola = new JLabel(conexion.getUsuario());
         hola.setFont(hola.getFont().deriveFont(Font.BOLD, hola.getFont().getSize2D() + 4f));
@@ -143,22 +158,37 @@ public class VentanaPrincipal extends JFrame {
         servidor.setForeground(GRIS);
         quien.add(servidor);
         arriba.add(quien, BorderLayout.CENTER);
-        arriba.add(botonSalir, BorderLayout.EAST);
+        JPanel cuenta = new JPanel(new GridLayout(2, 1, 0, 4));
+        cuenta.add(botonSalir);
+        botonEliminarCuenta.setForeground(new Color(0xB3261E));
+        cuenta.add(botonEliminarCuenta);
+        arriba.add(cuenta, BorderLayout.EAST);
 
         prepararLista(listaConectados, bordeConectados, VERDE);
         prepararLista(listaDesconectados, bordeDesconectados, GRIS);
         JPanel listas = new JPanel(new GridLayout(2, 1, 0, 8));
-        listas.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
         listas.add(envolver(listaConectados, bordeConectados));
         listas.add(envolver(listaDesconectados, bordeDesconectados));
         actualizarTitulos();
+        botonMensaje.setToolTipText("Chat temporal con el usuario conectado seleccionado (se borra al cerrar sesión)");
+        botonAgregarAmigo.setToolTipText("Mandar invitación de amistad al usuario seleccionado");
+        JPanel acciones = new JPanel(new GridLayout(1, 2, 6, 0));
+        acciones.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
+        acciones.add(botonMensaje);
+        acciones.add(botonAgregarAmigo);
+        JPanel centro = new JPanel(new BorderLayout());
+        centro.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
+        centro.add(listas, BorderLayout.CENTER);
+        centro.add(acciones, BorderLayout.SOUTH);
 
         // Las ventanas 2 (amigos) y 3 (grupos) las abre quien crea esta ventana (SesionCliente).
         botonAmigos.setToolTipText("Amigos e invitaciones");
         botonGrupos.setToolTipText("Grupos e invitaciones a grupos");
-        JPanel botones = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        botonNotificaciones.setToolTipText("Ventana de notificaciones");
+        JPanel botones = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 6));
         botones.add(botonAmigos);
         botones.add(botonGrupos);
+        botones.add(botonNotificaciones);
         JPanel abajo = new JPanel(new BorderLayout());
         abajo.add(botones, BorderLayout.CENTER);
         estado.setBorder(BorderFactory.createEmptyBorder(0, 12, 6, 12));
@@ -166,13 +196,43 @@ public class VentanaPrincipal extends JFrame {
         abajo.add(estado, BorderLayout.SOUTH);
 
         getContentPane().add(arriba, BorderLayout.NORTH);
-        getContentPane().add(listas, BorderLayout.CENTER);
+        getContentPane().add(centro, BorderLayout.CENTER);
         getContentPane().add(abajo, BorderLayout.SOUTH);
-        setSize(340, 560);
+        setSize(360, 600);
         setMinimumSize(new Dimension(280, 400));
         setLocationByPlatform(true);
 
         botonSalir.addActionListener(e -> cerrarSesion());
+        botonEliminarCuenta.addActionListener(e -> eliminarCuenta());
+        botonMensaje.addActionListener(e -> {
+            String u = listaConectados.getSelectedValue();
+            if (u != null) {
+                alAbrirChat.accept(u);
+            } else {
+                estado.setText(listaDesconectados.getSelectedValue() != null
+                        ? "Solo puedes mandar mensaje a usuarios conectados" : "Selecciona un usuario conectado");
+            }
+        });
+        botonAgregarAmigo.addActionListener(e -> {
+            String u = listaConectados.getSelectedValue() != null
+                    ? listaConectados.getSelectedValue() : listaDesconectados.getSelectedValue();
+            if (u != null) {
+                alAgregarAmigo.accept(u);
+            } else {
+                estado.setText("Selecciona un usuario para agregarlo como amigo");
+            }
+        });
+        // una seleccion a la vez entre las dos listas
+        listaConectados.addListSelectionListener(e -> {
+            if (listaConectados.getSelectedIndex() >= 0) {
+                listaDesconectados.clearSelection();
+            }
+        });
+        listaDesconectados.addListSelectionListener(e -> {
+            if (listaDesconectados.getSelectedIndex() >= 0) {
+                listaConectados.clearSelection();
+            }
+        });
         listaConectados.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -193,6 +253,11 @@ public class VentanaPrincipal extends JFrame {
             }
         });
         addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                salirDelPrograma();
+            }
+
             @Override
             public void windowClosed(WindowEvent e) {
                 limpieza.forEach(Runnable::run);
@@ -239,6 +304,12 @@ public class VentanaPrincipal extends JFrame {
             desconectados.agregar(m.get("usuario"));
             actualizarTitulos();
         });
+        escuchar(TipoMensaje.USUARIO_ELIMINADO, m -> {
+            conectados.quitar(m.get("usuario"));
+            desconectados.quitar(m.get("usuario"));
+            actualizarTitulos();
+            setEstado(m.get("usuario") + " eliminó su cuenta");
+        });
         escuchar(TipoMensaje.USUARIO_CREADO, m -> {
             String u = m.get("usuario");
             if (!u.equals(conexion.getUsuario()) && !conectados.contains(u)) {
@@ -283,6 +354,44 @@ public class VentanaPrincipal extends JFrame {
             } else {
                 botonSalir.setEnabled(true);
                 estado.setText(r.get("texto"));
+            }
+        });
+    }
+
+    /** La X de la ventana: una cosa es cerrar una ventana de chat y otra cerrar la sesion. */
+    private void salirDelPrograma() {
+        if (!conexion.estaConectada()) {
+            System.exit(0);
+        }
+        int r = JOptionPane.showConfirmDialog(this, "¿Cerrar sesión y salir del chat?\n"
+                + "Tus conversaciones temporales (ventana Usuarios) se borrarán.",
+                "Salir", JOptionPane.YES_NO_OPTION);
+        if (r == JOptionPane.YES_OPTION) {
+            conexion.peticion(new Mensaje(TipoMensaje.LOGOUT), resp -> System.exit(0));
+        }
+    }
+
+    private void eliminarCuenta() {
+        javax.swing.JPasswordField campo = new javax.swing.JPasswordField(16);
+        Object[] contenido = {
+            "<html><b>Esto borra tu cuenta para siempre.</b><br>Se eliminan en cascada tus amistades,"
+                    + " tus conversaciones,<br>tus invitaciones y tu lugar en los grupos"
+                    + " (si un grupo queda con<br>menos de 3 integrantes, se elimina).<br><br>"
+                    + "Escribe tu contraseña para confirmar:</html>", campo};
+        int r = JOptionPane.showConfirmDialog(this, contenido, "Eliminar mi cuenta",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (r != JOptionPane.OK_OPTION) {
+            return;
+        }
+        conexion.peticion(new Mensaje(TipoMensaje.ELIMINAR_CUENTA).put("contrasena", new String(campo.getPassword())), resp -> {
+            if (resp.getTipo() == TipoMensaje.OK) {
+                JOptionPane.showMessageDialog(this, "Tu cuenta se eliminó.", "Cuenta eliminada",
+                        JOptionPane.INFORMATION_MESSAGE);
+                conexion.setUsuario(null);
+                dispose();
+                alCerrarSesion.run();
+            } else {
+                JOptionPane.showMessageDialog(this, resp.get("texto"), "Eliminar mi cuenta", JOptionPane.ERROR_MESSAGE);
             }
         });
     }

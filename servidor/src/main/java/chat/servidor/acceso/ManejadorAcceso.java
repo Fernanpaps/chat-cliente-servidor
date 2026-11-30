@@ -31,6 +31,7 @@ import java.util.function.Consumer;
  *     <b>RECUPERAR_ACCESO</b> {paso=cambiar, usuario, respuesta, contrasena} → OK | ERROR.
  *     Si la respuesta es correcta se cambia la contrasena y se desbloquea la cuenta.</li>
  * <li><b>LOGOUT</b> {} → OK. Termina la sesion; el cliente sigue conectado.</li>
+ * <li><b>ELIMINAR_CUENTA</b> {contrasena} → OK | ERROR. Borra la cuenta en cascada.</li>
  * </ul>
  */
 public class ManejadorAcceso {
@@ -41,6 +42,8 @@ public class ManejadorAcceso {
 
     private final UsuarioDAO usuarios;
     private final List<Consumer<String>> oyentesCuentaNueva = new CopyOnWriteArrayList<>();
+    private final List<Consumer<String>> antesDeEliminar = new CopyOnWriteArrayList<>();
+    private final List<Consumer<String>> oyentesCuentaEliminada = new CopyOnWriteArrayList<>();
     private final Map<String, FallosRecuperar> fallosRecuperar = new ConcurrentHashMap<>();
 
     public ManejadorAcceso(UsuarioDAO usuarios) {
@@ -53,6 +56,17 @@ public class ManejadorAcceso {
         servidor.getEnrutador().registrar(TipoMensaje.REGISTRO, this::registro);
         servidor.getEnrutador().registrar(TipoMensaje.RECUPERAR_ACCESO, this::recuperar);
         servidor.getEnrutador().registrar(TipoMensaje.LOGOUT, this::logout);
+        servidor.getEnrutador().registrar(TipoMensaje.ELIMINAR_CUENTA, this::eliminarCuenta);
+    }
+
+    /** Se llama justo ANTES de borrar una cuenta (por ejemplo, para que el usuario salga de sus grupos). */
+    public void antesDeEliminarCuenta(Consumer<String> accion) {
+        antesDeEliminar.add(accion);
+    }
+
+    /** Se llama DESPUES de borrar una cuenta (por ejemplo, para quitarla de las listas de todos). */
+    public void alEliminarCuenta(Consumer<String> oyente) {
+        oyentesCuentaEliminada.add(oyente);
     }
 
     /** Avisa con el nombre de usuario cada vez que se crea una cuenta (lo usa la lista global). */
@@ -218,6 +232,36 @@ public class ManejadorAcceso {
         String usuario = conexion.getUsuario();
         conexion.cerrarSesion();
         Bitacora.registrar("ACCESO", usuario, "Cerró sesión");
+        conexion.responderOk(m);
+    }
+
+    // ------------------------------------------------------------ ELIMINAR CUENTA
+
+    /**
+     * ELIMINAR_CUENTA {contrasena}: borra la cuenta en cascada (amistades,
+     * mensajes, invitaciones, grupos) y cierra la sesion.
+     */
+    void eliminarCuenta(ConexionCliente conexion, Mensaje m) throws SQLException {
+        String yo = conexion.getUsuario();
+        Optional<Usuario> cuenta = usuarios.buscar(yo);
+        if (cuenta.isEmpty() || !Contrasenas.verificar(m.get("contrasena"), cuenta.get().contrasenaHash())) {
+            conexion.responderError(m, "La contraseña no es correcta");
+            return;
+        }
+        for (Consumer<String> accion : antesDeEliminar) {
+            accion.accept(yo);
+        }
+        conexion.cerrarSesion();   // se desconecta: se borran sus chats temporales y todos lo ven desconectado
+        usuarios.eliminar(yo);
+        Bitacora.registrar("ACCESO", yo, "Eliminó su cuenta (se borraron en cascada sus amistades, mensajes,"
+                + " invitaciones y su lugar en los grupos)");
+        for (Consumer<String> oyente : oyentesCuentaEliminada) {
+            try {
+                oyente.accept(yo);
+            } catch (RuntimeException e) {
+                Bitacora.error("ACCESO", "Error avisando cuenta eliminada " + yo, e);
+            }
+        }
         conexion.responderOk(m);
     }
 

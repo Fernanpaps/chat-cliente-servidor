@@ -14,10 +14,12 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -25,7 +27,6 @@ import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.WindowConstants;
 import javax.swing.border.TitledBorder;
@@ -59,7 +60,7 @@ public class VentanaGrupos extends JFrame {
     private final JButton botonRechazar = new JButton("Rechazar");
     private final JButton botonChat = new JButton("Abrir chat");
     private final JButton botonSalir = new JButton("Salir del grupo");
-    private final JTextField campoInvitar = new JTextField(10);
+    private final JComboBox<String> campoInvitar = new JComboBox<>();
     private final JButton botonInvitar = new JButton("Invitar");
     private final JButton botonQuitar = new JButton("Quitar seleccionado");
     private final JButton botonRenombrar = new JButton("Renombrar");
@@ -68,10 +69,13 @@ public class VentanaGrupos extends JFrame {
     private final JLabel estado = new JLabel(" ");
     private final Runnable refrescar = this::refrescar;
     private Consumer<Mensaje> alAbrirChat;
+    private final Supplier<List<String>> amigos;
 
-    public VentanaGrupos(GestorGrupos gestor) {
+    /** @param amigos los amigos del usuario (solo a ellos se puede invitar) */
+    public VentanaGrupos(GestorGrupos gestor, Supplier<List<String>> amigos) {
         super("Grupos - " + gestor.getUsuario());
         this.gestor = gestor;
+        this.amigos = amigos;
         this.yo = gestor.getUsuario();
         armar();
         gestor.alCambiar(refrescar);
@@ -133,6 +137,8 @@ public class VentanaGrupos extends JFrame {
         listasDetalle.add(envolver(listaMiembros, bMiembros));
         listasDetalle.add(envolver(listaPendientes, bPendientes));
         JPanel filaInvitar = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        campoInvitar.setEditable(true);
+        campoInvitar.setPrototypeDisplayValue("usuario_largo_x");
         filaInvitar.add(new JLabel("Invitar amigo:"));
         filaInvitar.add(campoInvitar);
         filaInvitar.add(botonInvitar);
@@ -188,13 +194,12 @@ public class VentanaGrupos extends JFrame {
             }
         });
 
-        botonCrear.addActionListener(e -> new DialogoCrearGrupo(this, gestor).setVisible(true));
+        botonCrear.addActionListener(e -> new DialogoCrearGrupo(this, gestor, amigos).setVisible(true));
         botonAceptar.addActionListener(e -> responder(true));
         botonRechazar.addActionListener(e -> responder(false));
         botonChat.addActionListener(e -> abrirChat());
         botonSalir.addActionListener(e -> salir());
         botonInvitar.addActionListener(e -> invitar());
-        campoInvitar.addActionListener(e -> invitar());
         botonQuitar.addActionListener(e -> quitar());
         botonRenombrar.addActionListener(e -> renombrar());
         botonEliminar.addActionListener(e -> eliminar());
@@ -253,6 +258,17 @@ public class VentanaGrupos extends JFrame {
             }
             g.getLista("pendientes").forEach(modeloPendientes::addElement);
         }
+        // amigos que todavia no estan en el grupo ni invitados
+        Object escrito = campoInvitar.getEditor().getItem();
+        campoInvitar.removeAllItems();
+        if (g != null) {
+            for (String a : amigos.get()) {
+                if (!g.getLista("miembros").contains(a) && !g.getLista("pendientes").contains(a)) {
+                    campoInvitar.addItem(a);
+                }
+            }
+        }
+        campoInvitar.getEditor().setItem(escrito == null ? "" : escrito);
         bMiembros.setTitle("Miembros (" + modeloMiembros.size() + ")");
         bPendientes.setTitle("Invitaciones pendientes (" + modeloPendientes.size() + ")");
         actualizarBotones();
@@ -296,13 +312,15 @@ public class VentanaGrupos extends JFrame {
 
     private void invitar() {
         Mensaje g = grupoSeleccionado();
-        String usuario = campoInvitar.getText().trim();
+        Object item = campoInvitar.getEditor().getItem();
+        String usuario = item == null ? "" : item.toString().trim();
         if (g == null || usuario.isEmpty()) {
+            mostrar("Elige a un amigo para invitarlo", true);
             return;
         }
         gestor.invitar(g.get("grupo"), usuario, r -> {
             if (r.getTipo() == TipoMensaje.OK) {
-                campoInvitar.setText("");
+                campoInvitar.getEditor().setItem("");
             }
             resultado("Invitación enviada a " + usuario).accept(r);
         });

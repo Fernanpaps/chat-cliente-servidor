@@ -10,7 +10,7 @@ servidor y el servidor lo reenvía. Solo el servidor se conecta a la base de dat
 ## Tecnologías
 | Qué | Versión |
 |---|---|
-| Java (JDK) | 17 o más nuevo (recomendado 21) |
+| Java (JDK) | **24** (el que usa el equipo; el código compila a nivel 17) |
 | IDE | Apache NetBeans (todos la misma versión) |
 | Proyecto | Maven (viene incluido en NetBeans) |
 | Interfaz | Swing (JFrame Form de NetBeans) |
@@ -48,7 +48,7 @@ Cada paquete tiene un `package-info.java` que dice qué integrante es responsabl
 | 10 | Chat de Grupos | `*.chatgrupos` | Tres clientes ven la misma conversación; quien entra después lee los mensajes anteriores |
 
 ## Cómo empezar (cada integrante)
-1. Instala **JDK 21**, **NetBeans** y **Git**. El integrante 3 y el servidor también **MySQL**.
+1. Instala **JDK 24**, **NetBeans 25** y **Git**. El integrante 3 y el servidor también **MySQL**.
 2. Acepta la invitación al repositorio que te llega por correo o en GitHub.
 3. En NetBeans: **Team → Git → Clone**, pega
    `https://github.com/Fernanpaps/chat-cliente-servidor.git`

@@ -72,6 +72,16 @@ Cada paquete tiene un `package-info.java` que dice qué integrante es responsabl
 
 Con los `.jar` el archivo `.properties` va en la misma carpeta desde donde se ejecuta el `.jar`.
 
+### Paquete para instalar sin NetBeans
+En PowerShell, desde la carpeta del proyecto:
+```
+powershell -ExecutionPolicy Bypass -File scriptsrmar-entrega.ps1
+```
+Compila y crea `entrega\Chat-Cliente.zip` (lo que se reparte a los compañeros: el `.jar`,
+`cliente.properties` con la IP del servidor, `Iniciar chat.bat` y un `LEEME.txt`) y
+`entrega\Chat-Servidor\` (solo para la laptop del servidor; lleva la contraseña de MySQL).
+Si la IP cambia: `... armar-entrega.ps1 -IpServidor 10.0.0.25`.
+
 El día de la entrega se generan `chat-servidor.jar` y `chat-cliente.jar`
 (en `servidor/target` y `cliente/target` después de Clean and Build) para
 instalarlos sin NetBeans.

@@ -29,3 +29,6 @@ cliente/cliente.properties
 *~
 Thumbs.db
 .DS_Store
+
+# Carpeta generada por scripts/armar-entrega.ps1 (jars y configuracion local)
+/entrega/

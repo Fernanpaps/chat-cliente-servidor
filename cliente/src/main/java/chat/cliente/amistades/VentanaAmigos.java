@@ -110,7 +110,7 @@ public class VentanaAmigos extends JFrame {
 
         JPanel botonesAmigos = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 2));
         botonChatear.setEnabled(false);
-        botonChatear.setToolTipText("Chat de Amigos (parte 8)");
+        botonChatear.setToolTipText("Abrir el Chat de Amigos");
         botonesAmigos.add(botonChatear);
         botonesAmigos.add(botonEliminar);
         JPanel izquierda = new JPanel(new BorderLayout());

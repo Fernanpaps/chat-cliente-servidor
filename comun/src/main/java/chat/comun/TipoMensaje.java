@@ -26,6 +26,7 @@ public enum TipoMensaje {
 
     // Integrante 6 - Chat de Usuarios (temporal)
     MENSAJE_USUARIO,
+    HISTORIAL_USUARIO,
 
     // Integrante 7 - Amistades e invitaciones
     INVITACION_AMISTAD,

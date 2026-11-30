@@ -25,7 +25,8 @@ public class Mensaje implements Serializable {
     private String remitente;
     private String destinatario;
     private final Map<String, String> datos = new HashMap<>();
-    private final LocalDateTime fecha = LocalDateTime.now();
+    private LocalDateTime fecha = LocalDateTime.now();
+    private final List<Mensaje> mensajes = new ArrayList<>();
 
     public Mensaje(TipoMensaje tipo) {
         this.tipo = tipo;
@@ -84,6 +85,23 @@ public class Mensaje implements Serializable {
 
     public LocalDateTime getFecha() {
         return fecha;
+    }
+
+    /** Para mensajes que vienen de un historial (BD): conservar la fecha original. */
+    public Mensaje setFecha(LocalDateTime fecha) {
+        this.fecha = fecha;
+        return this;
+    }
+
+    /** Agrega un mensaje dentro de este (por ejemplo, cada mensaje de un historial). */
+    public Mensaje agregarMensaje(Mensaje mensaje) {
+        mensajes.add(mensaje);
+        return this;
+    }
+
+    /** Mensajes incluidos dentro de este, en orden (historiales). */
+    public List<Mensaje> getMensajes() {
+        return mensajes;
     }
 
     @Override

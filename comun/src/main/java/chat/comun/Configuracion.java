@@ -8,8 +8,9 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 /**
- * Lee un archivo .properties. Primero busca el archivo junto al programa
- * (carpeta donde se ejecuta) y si no existe usa el que viene dentro del .jar.
+ * Lee un archivo .properties. Usa los valores que vienen dentro del .jar y,
+ * si existe un archivo con el mismo nombre en la carpeta donde se ejecuta
+ * (en NetBeans: la carpeta del modulo, ej. servidor/), sus valores ganan.
  *
  * Asi cada quien puede cambiar la IP del servidor o la contrasena de MySQL
  * sin tocar el codigo ni subir sus datos a GitHub.

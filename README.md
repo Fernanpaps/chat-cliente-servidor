@@ -60,11 +60,14 @@ Cada paquete tiene un `package-info.java` que dice qué integrante es responsabl
 ## Cómo correrlo
 1. Crea la base de datos ejecutando `bd/esquema.sql` en MySQL.
 2. Si tu MySQL tiene contraseña, copia `servidor/src/main/resources/servidor.properties`
-   a la carpeta raíz del proyecto y pon tu contraseña ahí (esa copia no se sube).
+   a la carpeta `servidor/` (queda `servidor/servidor.properties`) y pon tu contraseña
+   ahí. Esa copia está en `.gitignore` y no se sube.
 3. Corre el módulo **servidor** (clic derecho → Run).
 4. Corre el módulo **cliente** las veces que quieras (cada uno es un usuario).
-   Para conectarte a otra laptop copia `cliente.properties` a la raíz y pon la IP
-   del servidor en `servidor.host`.
+   Para conectarte a otra laptop copia `cliente/src/main/resources/cliente.properties`
+   a la carpeta `cliente/` y pon la IP del servidor en `servidor.host`.
+
+Con los `.jar` el archivo `.properties` va en la misma carpeta desde donde se ejecuta el `.jar`.
 
 El día de la entrega se generan `chat-servidor.jar` y `chat-cliente.jar`
 (en `servidor/target` y `cliente/target` después de Clean and Build) para

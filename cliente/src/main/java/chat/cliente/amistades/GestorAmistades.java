@@ -26,6 +26,7 @@ public class GestorAmistades {
     private final List<Mensaje> recibidas = new ArrayList<>();
     private final List<Runnable> oyentesCambio = new ArrayList<>();
     private final List<Runnable> limpieza = new ArrayList<>();
+    private final List<Consumer<String>> oyentesFinAmistad = new ArrayList<>();
     private Consumer<String> avisos = t -> { };
 
     public GestorAmistades(ConexionServidor conexion) {
@@ -44,12 +45,27 @@ public class GestorAmistades {
         escuchar(TipoMensaje.ELIMINAR_AMIGO, m -> {
             conectados.remove(m.get("usuario"));
             desconectados.remove(m.get("usuario"));
-            avisos.accept(m.get("usuario") + " te eliminó de sus amigos");
+            avisos.accept(m.get("usuario") + " te eliminó de sus amigos (se borró su conversación)");
+            finAmistad(m.get("usuario"));
+            cambio();
+        });
+        escuchar(TipoMensaje.USUARIO_ELIMINADO, m -> {
+            String u = m.get("usuario");
+            boolean eraAmigo = esAmigo(u);
+            conectados.remove(u);
+            desconectados.remove(u);
+            enviadas.remove(u);
+            recibidas.removeIf(r -> u.equals(r.getRemitente()));
+            if (eraAmigo) {
+                avisos.accept("Tu amigo " + u + " eliminó su cuenta");
+                finAmistad(u);
+            }
             cambio();
         });
         escuchar(TipoMensaje.USUARIO_CONECTADO, m -> {
             if (desconectados.remove(m.get("usuario"))) {
                 conectados.add(m.get("usuario"));
+                avisos.accept("Tu amigo " + m.get("usuario") + " se conectó");
                 cambio();
             }
         });
@@ -65,6 +81,17 @@ public class GestorAmistades {
     /** Donde mostrar avisos cortos ("beto te mando una invitacion"). */
     public void setAvisos(Consumer<String> avisos) {
         this.avisos = avisos;
+    }
+
+    /** Avisa (con el usuario) cuando una amistad termina: lo eliminaste, te elimino o borro su cuenta. */
+    public void alTerminarAmistad(Consumer<String> oyente) {
+        oyentesFinAmistad.add(oyente);
+    }
+
+    private void finAmistad(String usuario) {
+        for (Consumer<String> o : new ArrayList<>(oyentesFinAmistad)) {
+            o.accept(usuario);
+        }
     }
 
     /** Avisa cada vez que cambian los amigos o las invitaciones. */
@@ -128,6 +155,7 @@ public class GestorAmistades {
             if (r.getTipo() == TipoMensaje.OK) {
                 conectados.remove(amigo);
                 desconectados.remove(amigo);
+                finAmistad(amigo);
                 cambio();
             }
             resultado.accept(r);
@@ -160,6 +188,15 @@ public class GestorAmistades {
         limpieza.forEach(Runnable::run);
         limpieza.clear();
         oyentesCambio.clear();
+        oyentesFinAmistad.clear();
+    }
+
+    /** Todos los amigos (conectados y desconectados), en orden. */
+    public List<String> getAmigos() {
+        List<String> todos = new ArrayList<>(conectados);
+        todos.addAll(desconectados);
+        todos.sort(String.CASE_INSENSITIVE_ORDER);
+        return todos;
     }
 
     private void cambio() {

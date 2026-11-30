@@ -146,6 +146,33 @@ public class GrupoDAO {
                 grupoId, usuario);
     }
 
+    /** La invitacion PENDIENTE de un usuario a un grupo, si existe. */
+    public Optional<InvitacionGrupo> invitacionPendiente(int grupoId, String usuario) throws SQLException {
+        try (Connection con = bd.conectar();
+             PreparedStatement ps = con.prepareStatement(SELECT_INVITACION
+                     + " WHERE i.grupo_id = ? AND i.invitado = ? AND i.estado = 'PENDIENTE'")) {
+            ps.setInt(1, grupoId);
+            ps.setString(2, usuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(leerInvitacion(rs)) : Optional.empty();
+            }
+        }
+    }
+
+    /**
+     * Las invitaciones que mando un usuario pasan a nombre del dueno actual de
+     * cada grupo (se usa antes de eliminar la cuenta, para que no se borren en cascada).
+     */
+    public void reasignarInvitaciones(String usuario) throws SQLException {
+        try (Connection con = bd.conectar();
+             PreparedStatement ps = con.prepareStatement("UPDATE invitaciones_grupo i JOIN grupos g ON g.id = i.grupo_id"
+                     + " SET i.invitado_por = g.dueno WHERE i.invitado_por = ? AND g.dueno <> ?")) {
+            ps.setString(1, usuario);
+            ps.setString(2, usuario);
+            ps.executeUpdate();
+        }
+    }
+
     /** @return false si no habia invitacion pendiente */
     public boolean cancelarInvitacion(int grupoId, String usuario) throws SQLException {
         return actualizar("DELETE FROM invitaciones_grupo WHERE grupo_id = ? AND invitado = ? AND estado = 'PENDIENTE'",

@@ -62,8 +62,11 @@ Cada paquete tiene un `package-info.java` que dice qué integrante es responsabl
 2. Si tu MySQL tiene contraseña, copia `servidor/src/main/resources/servidor.properties`
    a la carpeta `servidor/` (queda `servidor/servidor.properties`) y pon tu contraseña
    ahí. Esa copia está en `.gitignore` y no se sube.
-3. Corre el módulo **servidor** (clic derecho → Run).
-4. Corre el módulo **cliente** las veces que quieras (cada uno es un usuario).
+3. Corre el módulo **servidor** (clic derecho → Run). Se abre la **ventana del servidor**
+   con el historial en vivo de todo lo que pasa, los conectados y la IP a la que se
+   conectan los clientes. (Con el argumento `--sin-ventana` corre solo en consola.)
+4. Corre el módulo **cliente** las veces que quieras (cada uno es un usuario). Al entrar
+   se abren las tres ventanas: Usuarios, Amigos y Grupos.
    Para conectarte a otra laptop copia `cliente/src/main/resources/cliente.properties`
    a la carpeta `cliente/` y pon la IP del servidor en `servidor.host`.
 
@@ -72,6 +75,9 @@ Con los `.jar` el archivo `.properties` va en la misma carpeta desde donde se ej
 El día de la entrega se generan `chat-servidor.jar` y `chat-cliente.jar`
 (en `servidor/target` y `cliente/target` después de Clean and Build) para
 instalarlos sin NetBeans.
+
+## Instrucciones del profesor
+Están en [docs/INSTRUCCIONES.md](docs/INSTRUCCIONES.md), con una tabla de cómo las cumple el sistema.
 
 ## Red del salón
 - La laptop del servidor debe permitir el puerto **5000** en el Firewall de Windows.

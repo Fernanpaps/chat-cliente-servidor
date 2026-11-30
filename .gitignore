@@ -1,0 +1,31 @@
+# Compilados de Maven
+target/
+
+# NetBeans (configuracion personal de cada computadora)
+nbproject/private/
+nbactions*.xml
+nb-configuration.xml
+build/
+dist/
+
+# Otros IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Configuracion local (IP del servidor, contrasena de MySQL)
+/servidor.properties
+/cliente.properties
+servidor/servidor.properties
+cliente/cliente.properties
+
+# Logs y archivos temporales
+*.log
+*.class
+*.tmp
+*~
+Thumbs.db
+.DS_Store

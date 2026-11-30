@@ -5,6 +5,8 @@ crea los archivos en `docs/` y abre el Pull Request desde la cuenta de cada quie
 
 | Usuario de GitHub | Integrante | Caso de uso y diagrama de secuencia | Sección compartida | Issue |
 |---|---|---|---|---|
+| ElliotOnGod | 1 | Enviar un mensaje a un usuario conectado | — | [#10](https://github.com/Fernanpaps/chat-cliente-servidor/issues/10) |
+| Fernanpaps | 2 | Conectarse al servidor y recibir avisos en tiempo real | Portadas, índices y armar el PDF | [PR #17](https://github.com/Fernanpaps/chat-cliente-servidor/pull/17) |
 | Gabygaby11 | 4 | Iniciar sesión (bloqueo y recuperar acceso) | Problemática | [#11](https://github.com/Fernanpaps/chat-cliente-servidor/issues/11) |
 | ELI2116 | 3 | Registrar una cuenta nueva | Diagrama de la base de datos y diagrama de clases | [#12](https://github.com/Fernanpaps/chat-cliente-servidor/issues/12) |
 | a22300961-sys | 5 y 6 | Lista global y chat con un conectado | Requisitos mínimos e instalación | [#13](https://github.com/Fernanpaps/chat-cliente-servidor/issues/13) |
@@ -13,9 +15,6 @@ crea los archivos en `docs/` y abre el Pull Request desde la cuenta de cada quie
 | XDAura67 | 10 | Mensaje a un grupo y leer su historial | ¿Cómo se usa? (parte 2) | [#16](https://github.com/Fernanpaps/chat-cliente-servidor/issues/16) |
 
 **Todos** escriben además su **conclusión** (`docs/<usuario>/conclusion.md`) con sus propias palabras.
-
-Los integrantes que no están en GitHub también necesitan su caso de uso, su diagrama de secuencia y su conclusión.
-Casos de uso que quedan libres: *Eliminar un amigo*, *Salir de un grupo*, *Eliminar mi cuenta*, *Ver el historial del servidor*.
 
 ## Estructura
 

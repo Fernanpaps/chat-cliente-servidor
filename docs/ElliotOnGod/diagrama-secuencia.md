@@ -1,119 +1,81 @@
-# Diagrama de secuencia: Tres intentos fallidos, bloqueo y recuperación del acceso
+# Diagrama de secuencia: Enviar un mensaje a un usuario conectado
 
-**Integrante 4 — Acceso y cuentas** · ElliotOnGod
+**Integrante 1 — Servidor y comunicación** · ElliotOnGod
 
-Acción: el usuario se equivoca de contraseña tres veces, su cuenta se bloquea en la base de datos,
-recupera el acceso contestando su pregunta de seguridad y vuelve a entrar con la contraseña nueva.
+Acción: el usuario A le escribe a B, que está conectado. El mensaje viaja de A al servidor, el servidor lo
+valida, lo guarda en la conversación temporal y lo reenvía a B.
 
 ```mermaid
 sequenceDiagram
-    actor U as Usuario
-    participant VL as VentanaLogin
-    participant VR as VentanaRecuperar
-    participant CS as ConexionServidor
+    actor A as Usuario A
+    participant VCA as VentanaChatUsuario (A)
+    participant CSA as ConexionServidor (A)
+    participant CCA as ConexionCliente de A (hilo)
     participant EN as Enrutador
-    participant MA as ManejadorAcceso
-    participant CO as Contrasenas
-    participant DAO as UsuarioDAO
-    participant BD as MySQL
+    participant MCU as ManejadorChatUsuarios
+    participant CX as Conexiones
     participant LOG as Bitacora
+    participant CCB as ConexionCliente de B
+    participant CSB as ConexionServidor (B)
+    participant GB as GestorChatsUsuarios (B)
+    actor B as Usuario B
 
-    U->>VL: Usuario y contraseña equivocada, clic en Entrar
-    VL->>CS: peticion(LOGIN {usuario, contrasena})
-    CS->>EN: Mensaje LOGIN {idPeticion}
-    EN->>MA: login()
-    MA->>DAO: buscar(usuario)
-    DAO->>BD: SELECT * FROM usuarios WHERE usuario = ?
-    BD-->>DAO: fila (bloqueado = FALSE)
-    MA->>CO: verificar(contrasena, contrasena_hash)
-    CO-->>MA: false
-    MA->>DAO: registrarFallo(usuario)
-    DAO->>BD: UPDATE usuarios SET intentos_fallidos = intentos_fallidos + 1
-    DAO-->>MA: 1
-    MA->>LOG: "Contraseña incorrecta (intento 1 de 3)"
-    MA-->>CS: ERROR "Te quedan 2 intentos."
-    CS-->>VL: Muestra el error y borra la contraseña
+    A->>VCA: Escribe "hola" y clic en Enviar
+    VCA->>CSA: peticion(MENSAJE_USUARIO {destinatario = B, texto})
+    Note over CSA: Agrega idPeticion y envía<br/>en el hilo "envios-servidor"
+    CSA->>CCA: writeObject(Mensaje) por el socket TCP
+    CCA->>CCA: readObject()
+    CCA->>EN: enrutar(conexionA, mensaje)
+    EN->>EN: ¿A tiene sesión? Sí
+    EN->>EN: setRemitente("A")
+    EN->>MCU: mensaje(conexionA, mensaje)
+    MCU->>MCU: Valida destinatario, texto y longitud
+    MCU->>CX: estaConectado("B")
+    CX-->>MCU: true
+    MCU->>MCU: Copia con fecha del servidor<br/>y la guarda en la conversación "A|B"
+    MCU->>CX: enviarA("B", copia)
+    CX->>CCB: enviar(copia)
+    CCB->>CSB: writeObject + reset + flush
+    CX-->>MCU: true
+    MCU->>LOG: registrar("CHAT_USUARIOS", "A", "→ B: hola")
+    MCU-->>CCA: OK {fecha, idPeticion}
+    CCA-->>CSA: OK
+    CSA-->>VCA: Empareja idPeticion (hilo de Swing)
+    VCA->>A: Muestra "hola" con la hora del servidor
 
-    Note over U,LOG: El 2do intento es igual y responde "Te queda 1 intento."
+    CSB->>CSB: Hilo "escucha-servidor" lee MENSAJE_USUARIO
+    CSB->>GB: invokeLater: oyente de MENSAJE_USUARIO
+    alt B tiene abierto el chat con A
+        GB->>B: Agrega el mensaje a la ventana
+    else La ventana estaba cerrada
+        GB->>GB: abrir("A") y pide HISTORIAL_USUARIO
+        GB->>B: Ventana nueva con la conversación y aviso en Notificaciones
+    end
 
-    U->>VL: 3er intento con contraseña equivocada
-    VL->>CS: peticion(LOGIN)
-    CS->>EN: LOGIN
-    EN->>MA: login()
-    MA->>DAO: buscar(usuario)
-    MA->>CO: verificar()
-    CO-->>MA: false
-    MA->>DAO: registrarFallo(usuario)
-    DAO-->>MA: 3
-    MA->>DAO: bloquear(usuario)
-    DAO->>BD: UPDATE usuarios SET bloqueado = TRUE, fecha_bloqueo = NOW()
-    MA->>LOG: "Cuenta BLOQUEADA tras 3 intentos fallidos"
-    MA-->>CS: ERROR {motivo = CUENTA_BLOQUEADA}
-    CS-->>VL: Muestra el error
-    VL->>U: "¿Quieres recuperar el acceso ahora?"
-
-    U->>VL: Sí
-    VL->>VR: Abre "Recuperar acceso" con el usuario escrito
-    VR->>CS: peticion(RECUPERAR_ACCESO {paso = pregunta, usuario})
-    CS->>EN: RECUPERAR_ACCESO
-    EN->>MA: recuperar()
-    MA->>DAO: buscar(usuario)
-    DAO->>BD: SELECT * FROM usuarios WHERE usuario = ?
-    MA-->>CS: OK {pregunta}
-    CS-->>VR: Muestra la pregunta de seguridad
-
-    U->>VR: Respuesta, contraseña nueva y confirmación
-    VR->>VR: ReglasCuenta.validarContrasena() y revisa que coincidan
-    VR->>CS: peticion(RECUPERAR_ACCESO {paso = cambiar, respuesta, contrasena})
-    CS->>EN: RECUPERAR_ACCESO
-    EN->>MA: recuperar()
-    MA->>MA: ReglasCuenta.normalizarRespuesta(respuesta)
-    MA->>CO: verificar(respuesta, respuesta_hash)
-    CO-->>MA: true
-    MA->>CO: hash(contrasena nueva)
-    MA->>DAO: cambiarContrasena(usuario, hash)
-    DAO->>BD: UPDATE usuarios SET contrasena_hash = ?
-    MA->>DAO: desbloquear(usuario)
-    DAO->>BD: UPDATE usuarios SET bloqueado = FALSE, fecha_bloqueo = NULL, intentos_fallidos = 0
-    MA->>LOG: "Acceso recuperado: contraseña cambiada y cuenta desbloqueada"
-    MA-->>CS: OK
-    CS-->>VR: "Listo. Tu contraseña cambió y tu cuenta está desbloqueada."
-    VR->>VL: Regresa al login con el usuario escrito
-
-    U->>VL: Contraseña nueva, clic en Entrar
-    VL->>CS: peticion(LOGIN)
-    CS->>EN: LOGIN
-    EN->>MA: login()
-    MA->>CO: verificar()
-    CO-->>MA: true
-    MA->>DAO: registrarConexion(usuario)
-    DAO->>BD: UPDATE usuarios SET intentos_fallidos = 0, ultima_conexion = NOW()
-    MA->>LOG: "Inicio de sesión correcto"
-    MA-->>CS: OK {usuario}
-    CS-->>VL: Abre Usuarios, Amigos y Grupos
-
-    alt Respuesta de seguridad incorrecta
-        MA-->>CS: ERROR "La respuesta de seguridad no es correcta"
-        Note over MA: A las 5 seguidas pausa la recuperación 10 minutos
-    else Intenta entrar sin recuperar (cuenta bloqueada)
-        MA-->>CS: ERROR {motivo = CUENTA_BLOQUEADA} aunque la contraseña sea correcta
+    alt B se desconectó antes de enviar
+        MCU-->>CCA: ERROR "B no está conectado"
+        CCA-->>VCA: No se envió "hola": B no está conectado
+    else A no ha iniciado sesión
+        EN-->>CCA: ERROR "Primero inicia sesión"
     end
 ```
 
 ## Explicación
-1. **Todo lo decide el servidor:** el cliente solo manda el usuario y la contraseña en un `LOGIN`. El
-   `Enrutador` lo pasa a `ManejadorAcceso`, que es el único que consulta MySQL con `UsuarioDAO`.
-2. **Contraseñas con hash:** `Contrasenas.verificar()` calcula el PBKDF2 de lo que escribió el usuario con
-   la sal guardada y lo compara con `contrasena_hash`. La contraseña real nunca está en la BD.
-3. **Conteo de fallos en la BD:** cada fallo hace un `UPDATE` que suma 1 a `intentos_fallidos` y el DAO
-   regresa el total. Con 1 o 2 el servidor dice cuántos intentos quedan.
-4. **Bloqueo:** al llegar a 3, `bloquear()` guarda `bloqueado = TRUE` y la fecha. Como queda en la BD, el
-   bloqueo sigue aunque se reinicie el servidor, y ya no se puede entrar ni con la contraseña correcta. El
-   `ERROR` lleva `motivo = CUENTA_BLOQUEADA` para que el cliente ofrezca recuperar el acceso.
-5. **Recuperación en dos pasos:** primero se pide la pregunta de seguridad (`paso = pregunta`) y luego se
-   manda la respuesta con la contraseña nueva (`paso = cambiar`). La respuesta se normaliza (sin
-   mayúsculas, acentos ni espacios de más) y se compara contra su hash.
-6. **Desbloqueo:** si la respuesta es correcta, el servidor guarda el hash de la contraseña nueva y
-   `desbloquear()` regresa `bloqueado`, `fecha_bloqueo` e `intentos_fallidos` a su estado inicial.
-7. **Log:** cada paso queda en la `Bitacora` (consola, archivo, ventana del servidor y tabla `log_eventos`),
-   así se puede seguir quién falló, cuándo se bloqueó y cuándo recuperó el acceso.
+1. **Un socket por cliente:** cada computadora tiene una sola conexión TCP con el servidor. Del lado del
+   servidor cada conexión es una `ConexionCliente` con su propio hilo que se queda leyendo objetos
+   `Mensaje` con `readObject()`.
+2. **Enrutamiento:** todo mensaje que llega pasa por el `Enrutador`. Primero revisa que el cliente haya
+   iniciado sesión, luego pone el remitente con el usuario de esa conexión (el cliente no puede decir que
+   es otro) y por último se lo pasa al manejador registrado para ese tipo de mensaje.
+3. **Validación en el servidor:** `ManejadorChatUsuarios` revisa que el mensaje tenga destinatario, que no
+   esté vacío ni pase de 2000 caracteres y que B esté conectado. Si algo falla responde `ERROR` y B no
+   recibe nada.
+4. **Reenvío:** el servidor crea una copia con su propia fecha (así todos ven la misma hora) y sin el
+   `idPeticion` de A. `Conexiones` busca la conexión de B y la escribe en su socket. `reset()` hace que cada
+   mensaje viaje completo aunque el objeto se reutilice.
+5. **Confirmación:** A recibe `OK` con el mismo `idPeticion` que mandó; su `ConexionServidor` empareja la
+   respuesta con la petición y la ventana muestra el mensaje enviado.
+6. **Recepción sin congelar:** en la computadora de B, el hilo que escucha al servidor recibe el mensaje y
+   lo pasa al hilo de Swing. Si el chat con A estaba cerrado, se abre solo con la conversación completa.
+7. **Temporal y registrado:** la conversación queda en la memoria del servidor hasta que A o B se
+   desconecten. Cada envío queda en la `Bitacora`, que se ve en vivo en la ventana del servidor.

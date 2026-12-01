@@ -1,126 +1,119 @@
-# Caso de uso: Iniciar sesión, bloqueo por intentos fallidos y recuperar el acceso
+# Caso de uso: Enviar un mensaje a un usuario conectado
 
-**Integrante 4 — Acceso y cuentas** · ElliotOnGod
+**Integrante 1 — Servidor y comunicación** · ElliotOnGod
 
 | Campo | Descripción |
 |---|---|
-| **Nombre** | Iniciar sesión (con bloqueo de cuenta y recuperación del acceso) |
-| **Actor principal** | Usuario del cliente de chat |
-| **Actor secundario** | Servidor de chat (y la base de datos MySQL, a la que solo entra el servidor) |
-| **Clases involucradas** | En el cliente `VentanaLogin`, `VentanaRecuperar`, `Formulario` y `ConexionServidor`; en `comun` `ReglasCuenta`, `Mensaje` y `TipoMensaje`; en el servidor `Enrutador`, `ManejadorAcceso`, `Contrasenas`, `UsuarioDAO`, `Usuario` y `Bitacora` |
+| **Nombre** | Enviar un mensaje a un usuario conectado |
+| **Actor principal** | Usuario A (quien escribe) |
+| **Actores secundarios** | Servidor de chat; Usuario B (quien recibe) |
+| **Clases involucradas** | En el servidor `Servidor`, `ConexionCliente`, `Conexiones`, `Enrutador`, `ManejadorMensaje`, `ManejadorChatUsuarios` y `Bitacora`; en `comun` `Mensaje` y `TipoMensaje`; en el cliente `ConexionServidor`, `VentanaPrincipal`, `GestorChatsUsuarios` y `VentanaChatUsuario` |
 
 ## Descripción
-El usuario escribe su usuario y contraseña en la ventana **Iniciar sesión**. El cliente no revisa la
-contraseña: la manda al servidor en un mensaje `LOGIN` y el servidor la compara contra el **hash** guardado
-en MySQL. Las contraseñas nunca se guardan en texto plano. Se guardan como PBKDF2 con una sal aleatoria
-por cuenta (`pbkdf2$iteraciones$sal$hash`).
+El usuario A elige a un usuario **conectado** en la ventana Usuarios y le escribe un mensaje. El mensaje
+**nunca va directo de la computadora de A a la de B**: viaja por el socket de A hasta el servidor, el
+servidor lo revisa, lo guarda y lo reenvía por el socket de B. Esta es la idea central del modelo
+cliente-servidor del proyecto: todo pasa por el servidor.
 
-Cada contraseña incorrecta suma un intento en la columna `intentos_fallidos` de la tabla `usuarios`. Al
-**tercer intento fallido seguido** (`ReglasCuenta.MAX_INTENTOS = 3`) la cuenta queda **bloqueada en la base
-de datos**: `bloqueado = TRUE` y la fecha en `fecha_bloqueo`. Como el bloqueo está en la BD y no en
-memoria, sigue aunque se reinicie el servidor. Desde ese momento no se puede entrar, ni siquiera con la
-contraseña correcta.
+El servidor es un `ServerSocket` en el puerto 5000 que atiende a muchos clientes a la vez: por cada cliente
+que se conecta crea una `ConexionCliente` que corre en **su propio hilo**. Cada mensaje es un objeto
+`Mensaje` (con su `TipoMensaje`, remitente, destinatario, fecha y datos) que viaja serializado por
+`ObjectOutputStream` / `ObjectInputStream`.
 
-Para volver a entrar el usuario usa **Recuperar acceso**. Contesta la pregunta de seguridad que eligió al
-registrarse y escribe una contraseña nueva. Si la respuesta es correcta, el servidor cambia la contraseña,
-pone los intentos en 0 y **desbloquea la cuenta**. La respuesta se compara sin importar mayúsculas, acentos
-ni espacios de más (`ReglasCuenta.normalizarRespuesta`), y también se guarda como hash.
+Cuando llega un mensaje, el `Enrutador` decide qué hacer con él: si el cliente no ha iniciado sesión lo
+rechaza, **pone el remitente él mismo** (así nadie puede hacerse pasar por otro) y lo pasa al módulo que
+atiende ese tipo; en este caso `ManejadorChatUsuarios`. `Conexiones` sabe qué conexión le corresponde a
+cada usuario conectado y por ahí se entrega el mensaje a B.
+
+Este chat es **temporal**: la conversación se guarda solo en la memoria del servidor (no en la BD) y se
+borra cuando cualquiera de los dos se desconecta. No tiene nada que ver con el Chat de Amigos, que sí se
+guarda.
 
 ## Precondiciones
-1. El cliente ya está conectado al servidor (caso de uso del integrante 2).
-2. El usuario ya tiene una cuenta registrada con una pregunta de seguridad (caso de uso del integrante 3).
-3. El servidor tiene conexión con MySQL.
+1. El servidor está corriendo y escuchando en el puerto 5000.
+2. A y B están conectados al servidor y ya iniciaron sesión.
+3. B aparece en la sección **Conectados** de la ventana Usuarios de A.
 
-## Flujo principal (inicio de sesión correcto)
-1. El usuario abre el cliente y ve la ventana **Iniciar sesión** (`VentanaLogin`).
-2. Escribe su usuario y contraseña y presiona **Entrar** (o Enter).
-3. `VentanaLogin` revisa que los dos campos tengan algo, desactiva los campos y manda
-   `LOGIN {usuario, contrasena}` con `ConexionServidor.peticion(...)`. La ventana no se congela.
-4. El `Enrutador` del servidor manda el mensaje a `ManejadorAcceso.login()`.
-5. `ManejadorAcceso` busca la cuenta con `UsuarioDAO.buscar()` (`SELECT * FROM usuarios WHERE usuario = ?`).
-6. Revisa que la cuenta **no esté bloqueada**.
-7. Verifica la contraseña con `Contrasenas.verificar()`: calcula el PBKDF2 con la sal guardada y lo compara
-   con el hash.
-8. Asocia la conexión con el usuario (`ConexionCliente.identificar()`). Así se evita que la misma cuenta
-   esté abierta en dos computadoras.
-9. `UsuarioDAO.registrarConexion()` pone `intentos_fallidos = 0` y guarda la `ultima_conexion`.
-10. La `Bitacora` registra *"Inicio de sesión correcto"* y el servidor responde `OK {usuario}`.
-11. El cliente cierra el login y abre las ventanas de la sesión (Usuarios, Amigos y Grupos). Los demás
-    usuarios ven que se conectó.
+## Flujo principal
+1. A selecciona a B en la lista de **Conectados** y presiona **Enviar mensaje** (o da doble clic).
+2. `GestorChatsUsuarios.abrir("B")` abre la ventana de chat con B y pide la conversación que ya existía
+   (`HISTORIAL_USUARIO`).
+3. A escribe el texto y presiona **Enviar**.
+4. `VentanaChatUsuario` arma un `Mensaje` de tipo `MENSAJE_USUARIO` con `destinatario = B` y `texto`, y lo
+   manda con `ConexionServidor.peticion(...)`, que le agrega un `idPeticion` y lo envía en otro hilo para no
+   congelar la ventana.
+5. En el servidor, el hilo de la `ConexionCliente` de A lee el objeto con `readObject()` y se lo pasa a
+   `Enrutador.enrutar()`.
+6. El `Enrutador` revisa que A tenga sesión, pone `remitente = A` y busca el manejador registrado para
+   `MENSAJE_USUARIO`: `ManejadorChatUsuarios.mensaje()`.
+7. `ManejadorChatUsuarios` valida el mensaje: tiene destinatario, no es para sí mismo, no está vacío, no
+   pasa de 2000 caracteres y B sigue conectado (`Conexiones.estaConectado("B")`).
+8. Crea una **copia** del mensaje con la fecha del servidor (sin el `idPeticion` de A) y la guarda en la
+   conversación temporal `A|B` en memoria.
+9. `Conexiones.enviarA("B", copia)` busca la `ConexionCliente` de B y la escribe en su socket
+   (`writeObject`, `reset`, `flush`).
+10. La `Bitacora` registra *"A → B: texto"* (consola, archivo, ventana del servidor y tabla `log_eventos`).
+11. El servidor responde a A `OK {fecha}` con el mismo `idPeticion`; la ventana de A muestra el mensaje
+    enviado con la hora del servidor.
+12. En el cliente de B, el hilo que escucha al servidor recibe el `MENSAJE_USUARIO` y lo entrega en el hilo
+    de Swing a `GestorChatsUsuarios`: si B tiene abierto el chat con A, el mensaje aparece ahí; si no, la
+    ventana se abre sola y llega un aviso a **Notificaciones**.
 
 ## Flujos alternos
-- **3a. Campos vacíos:** el cliente muestra *"Escribe tu usuario y tu contraseña"* sin mandar nada al servidor.
-- **5a. El usuario no existe:** el servidor responde `ERROR` *"El usuario X no existe"* y lo anota en el log.
-- **6a. La cuenta está bloqueada:** el servidor responde `ERROR` con `motivo = CUENTA_BLOQUEADA`, aunque la
-  contraseña sea correcta. El cliente muestra el texto y pregunta *"¿Quieres recuperar el acceso ahora?"*.
-  Si el usuario dice que sí, se abre **Recuperar acceso** (flujo 7c).
-- **7a. Contraseña incorrecta (1er o 2do intento):** `UsuarioDAO.registrarFallo()` suma 1 a
-  `intentos_fallidos` y regresa el total. El servidor responde *"Contraseña incorrecta. Te quedan N intentos."*,
-  el cliente borra el campo de contraseña y el usuario puede volver a intentar.
-- **7b. Contraseña incorrecta (3er intento):** el servidor llama a `UsuarioDAO.bloquear()`
-  (`bloqueado = TRUE, fecha_bloqueo = NOW()`), anota *"Cuenta BLOQUEADA tras 3 intentos fallidos"* en el log
-  y responde `ERROR` con `motivo = CUENTA_BLOQUEADA`. El cliente ofrece recuperar el acceso.
-- **7c. Recuperar el acceso:**
-  1. En `VentanaRecuperar` el usuario escribe su usuario y presiona **Ver mi pregunta**.
-     Se manda `RECUPERAR_ACCESO {paso = pregunta, usuario}` y el servidor responde con la pregunta.
-  2. El usuario escribe la respuesta, la contraseña nueva y su confirmación. El cliente revisa que la
-     contraseña cumpla las reglas (4 a 64 caracteres) y que las dos coincidan.
-  3. Se manda `RECUPERAR_ACCESO {paso = cambiar, usuario, respuesta, contrasena}`.
-  4. El servidor normaliza la respuesta y la compara con `respuesta_hash`. Si es correcta, guarda el hash
-     de la contraseña nueva (`cambiarContrasena`) y desbloquea la cuenta (`desbloquear`: `bloqueado = FALSE`,
-     `intentos_fallidos = 0`, `fecha_bloqueo = NULL`).
-  5. El cliente muestra *"Listo. Tu contraseña cambió y tu cuenta está desbloqueada"*, regresa al login con
-     el usuario ya escrito y el usuario entra con la contraseña nueva (flujo principal).
-- **7c-a. Respuesta de seguridad incorrecta:** el servidor responde *"La respuesta de seguridad no es
-  correcta"*. Tras 5 respuestas incorrectas seguidas pausa la recuperación de esa cuenta 10 minutos, para
-  que nadie pueda adivinar la respuesta probando muchas veces.
-- **8a. La cuenta ya tiene una sesión abierta en otra computadora:** el servidor responde `ERROR`
-  *"X ya tiene una sesión abierta en otra computadora"*.
-- **11a. Cerrar sesión:** el usuario presiona **Cerrar sesión**. Se manda `LOGOUT`, el servidor quita la
-  identificación de la conexión y el cliente regresa al login sin desconectarse del servidor.
+- **1a. B está desconectado:** si A selecciona a B en **Desconectados**, la ventana muestra *"Solo puedes
+  mandar mensaje a usuarios conectados"* y no se abre el chat (para escribirle a un desconectado está el
+  Chat de Amigos).
+- **6a. A no ha iniciado sesión:** el `Enrutador` responde `ERROR` *"Primero inicia sesión"*.
+- **7a. Mensaje vacío o muy largo:** el servidor responde `ERROR` (*"El mensaje está vacío"* o *"El
+  mensaje es muy largo (máximo 2000 caracteres)"*) y la ventana de A lo muestra en rojo.
+- **7b. B se desconectó justo antes de enviar:** el servidor responde `ERROR` *"B no está conectado"*; en
+  la ventana de A aparece *No se envió "…": B no está conectado*. Además A ya había recibido el aviso
+  `USUARIO_DESCONECTADO` y su ventana de chat indica que B se desconectó.
+- **9a. Falla el envío al socket de B (se cayó su red):** `ConexionCliente.enviar()` regresa `false`,
+  cierra esa conexión y el servidor responde a A que B no está conectado.
+- **12a. Error inesperado en el servidor:** el `Enrutador` atrapa la excepción, la anota en el log y
+  responde `ERROR` *"Error interno del servidor"*; el servidor sigue atendiendo a los demás.
+- **Desconexión:** cuando A o B cierran sesión o se desconectan, `ManejadorChatUsuarios` borra todas sus
+  conversaciones temporales y lo anota en el log. Las conversaciones del Chat de Amigos no se tocan.
 
 ## Postcondiciones
-- **Login correcto:** la conexión queda identificada con el usuario, `intentos_fallidos = 0` y
-  `ultima_conexion` actualizada en la BD. Todos los clientes lo ven como conectado.
-- **3 fallos:** la cuenta queda bloqueada en la BD (`bloqueado = TRUE`, `fecha_bloqueo`) y sigue así aunque
-  se reinicie el servidor, hasta que se recupere el acceso.
-- **Acceso recuperado:** la contraseña nueva está guardada como hash y la cuenta está desbloqueada.
-- Cada intento (correcto, fallido, bloqueo, recuperación) queda registrado en el log del servidor
-  (archivo, consola, ventana del servidor y tabla `log_eventos`).
+- B recibió el mensaje en tiempo real y A vio la confirmación con la hora del servidor.
+- El mensaje queda en la conversación temporal `A|B` del servidor: si A o B cierran la ventana y la vuelven
+  a abrir, siguen viendo la conversación mientras los dos estén conectados.
+- El envío quedó registrado en el log del servidor.
 
 ## Reglas de negocio
 | Regla | Dónde está |
 |---|---|
-| 3 intentos fallidos seguidos bloquean la cuenta | `ReglasCuenta.MAX_INTENTOS`, `ManejadorAcceso.login()` |
-| El bloqueo se guarda en la BD, no en memoria | `UsuarioDAO.bloquear()`, columnas `bloqueado` y `fecha_bloqueo` |
-| Un login correcto reinicia el contador | `UsuarioDAO.registrarConexion()` |
-| Contraseña y respuesta de seguridad se guardan como hash PBKDF2 con sal | `Contrasenas.hash()` / `verificar()` |
-| La respuesta no distingue mayúsculas, acentos ni espacios | `ReglasCuenta.normalizarRespuesta()` |
-| Recuperar el acceso cambia la contraseña y desbloquea | `ManejadorAcceso.recuperar()` |
-| Una cuenta solo puede tener una sesión abierta | `ConexionCliente.identificar()` |
+| Todo mensaje pasa por el servidor, los clientes no se conectan entre sí | `Servidor`, `ConexionCliente`, `Conexiones.enviarA()` |
+| Un hilo por cliente: el servidor atiende a muchos a la vez | `Servidor.iniciar()` |
+| Sin sesión solo se aceptan LOGIN, REGISTRO y RECUPERAR_ACCESO | `Enrutador.PERMITIDOS_SIN_SESION` |
+| El remitente lo pone el servidor, no el cliente | `Enrutador.enrutar()` |
+| Solo se le escribe a usuarios conectados | `ManejadorChatUsuarios.mensaje()` |
+| La conversación es temporal: vive en memoria y se borra al desconectarse | `ManejadorChatUsuarios.borrarConversacionesDe()` |
+| Cada respuesta lleva el mismo `idPeticion` para que el cliente la empareje | `ConexionCliente.respuesta()` |
 
 ## Diagrama de caso de uso
 
 ```mermaid
 flowchart LR
-    U([Usuario])
+    A([Usuario A])
+    B([Usuario B])
     S([Servidor de chat])
-    subgraph Cliente de chat
-        C1((Iniciar sesión))
-        C2((Verificar contraseña))
-        C3((Bloquear cuenta<br/>al 3er fallo))
-        C4((Recuperar acceso))
-        C5((Contestar pregunta<br/>de seguridad))
-        C6((Cerrar sesión))
+    subgraph Chat de Usuarios
+        C1((Abrir chat con<br/>un conectado))
+        C2((Enviar mensaje))
+        C3((Validar y reenviar<br/>el mensaje))
+        C4((Recibir mensaje))
+        C5((Avisar que el<br/>destinatario no está))
+        C6((Borrar conversación<br/>al desconectarse))
     end
-    U --- C1
-    U --- C4
-    U --- C6
-    C1 -. include .-> C2
-    C3 -. extend .-> C2
-    C4 -. include .-> C5
-    C4 -. extend .-> C1
-    C1 --- S
-    C4 --- S
+    A --- C1
+    A --- C2
+    C2 -. include .-> C3
+    C5 -. extend .-> C3
+    C3 --- S
+    C3 -. include .-> C4
+    C4 --- B
     C6 --- S
 ```

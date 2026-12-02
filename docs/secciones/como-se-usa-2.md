@@ -6,6 +6,9 @@ Esta parte del manual explica la **ventana Grupos**, el **chat de grupo**, cómo
 se usa la **ventana del servidor**. Se supone que ya iniciaste sesión y que ya tienes amigos agregados (ver
 la parte 1 del manual).
 
+Las capturas se tomaron del programa real con usuarios de prueba (*ana*, *beto*, *carla*, *diego* y *elena*).
+Los cuadros de confirmación de Java muestran sus botones en inglés: **Yes** / **No** y **OK** / **Cancel**.
+
 ---
 
 ## 1. Ventana 3: Grupos
@@ -25,7 +28,7 @@ La ventana se llama **"Grupos - *tu usuario*"** y está dividida en dos lados:
   el dueño, el cuadro **Opciones del dueño**.
 - **Abajo:** una línea de estado que muestra en verde lo que salió bien y en rojo los errores.
 
-[CAPTURA: ventana Grupos con un grupo seleccionado, mostrando Mis grupos, Invitaciones a grupos, Miembros e Invitaciones pendientes]
+![Ventana Grupos con el grupo "Equipo de Redes" seleccionado](../capturas/grupos-ventana.png)
 
 ### 1.1 Crear un grupo
 
@@ -39,7 +42,7 @@ crearlo necesitas **mínimo 3 integrantes contándote a ti**, así que debes inv
 4. Presiona **Crear grupo**. Si todo está bien, el cuadro se cierra y el grupo aparece en **Mis grupos** con la
    ★ porque tú eres el dueño.
 
-[CAPTURA: cuadro "Crear grupo" con el nombre escrito y dos amigos seleccionados]
+![Cuadro "Crear grupo" con el nombre escrito y dos amigos seleccionados](../capturas/grupos-crear.png)
 
 Mensajes que puedes ver en el cuadro (en rojo):
 
@@ -65,7 +68,7 @@ aparece en **Invitaciones a grupos**. Si no estabas conectado, la verás la pró
 2. Presiona **Aceptar invitación**. En el chat aparecerá *"Entraste al grupo '…' (míralo en la ventana
    Grupos)"*.
 
-[CAPTURA: chat de amigos con el mensaje de invitación y los botones Aceptar invitación / Rechazar]
+![Chat de amigos con la invitación al grupo y los botones Aceptar invitación / Rechazar](../capturas/chat-amigos-invitacion.png)
 
 **Desde la ventana Grupos:**
 1. En **Invitaciones a grupos** selecciona la invitación (si solo hay una, no hace falta seleccionarla).
@@ -88,7 +91,7 @@ respondida o el grupo ya no existe)"*.
 4. Escribe tu mensaje en el campo de abajo y presiona **Enviar** (o la tecla Enter).
 5. Tu mensaje aparece con la hora del servidor y les llega al momento a los miembros conectados.
 
-[CAPTURA: ventana "Grupo: …" con varios mensajes de distintos miembros]
+![Chat del grupo "Equipo de Redes" con mensajes de varios miembros](../capturas/chat-grupo.png)
 
 **Cosas que debes saber:**
 - Los mensajes del grupo **siempre se guardan**. Los miembros que estaban desconectados los leerán cuando abran
@@ -114,36 +117,36 @@ miembros no ven estas opciones.
 
 **Sacar a un miembro o cancelar una invitación**
 1. Selecciona a la persona en **Miembros** o en **Invitaciones pendientes**.
-2. Presiona **Quitar seleccionado** y confirma con **Sí**.
+2. Presiona **Quitar seleccionado** y confirma con **Yes**.
 3. Si después de quitarla quedan menos de 3 integrantes, el grupo se elimina.
 
 El dueño no puede sacarse a sí mismo; para irse debe usar **Salir del grupo**.
 
 **Cambiar el nombre del grupo**
 1. Presiona **Renombrar**.
-2. Escribe el nuevo nombre en el cuadro **"Renombrar grupo"** y presiona **Aceptar**. Abajo verás *"El grupo
+2. Escribe el nuevo nombre en el cuadro **"Renombrar grupo"** y presiona **OK**. Abajo verás *"El grupo
    ahora se llama '…'"*. Todos los miembros ven el nombre nuevo.
 
 **Eliminar el grupo**
 1. Presiona **Eliminar grupo**.
-2. Confirma con **Sí** en la pregunta *"¿Eliminar el grupo '…' con todos sus mensajes?"*.
+2. Confirma con **Yes** en la pregunta *"¿Eliminar el grupo '…' con todos sus mensajes?"*.
 3. El grupo desaparece para todos junto con **todo su historial**. Esta acción no se puede deshacer.
 
-[CAPTURA: cuadro Opciones del dueño con Invitar amigo, Quitar seleccionado, Renombrar y Eliminar grupo]
+![Cuadro Opciones del dueño](../capturas/grupos-opciones-dueno.png)
 
 ### 1.5 Salir del grupo y la regla del mínimo de 3
 
 Cualquier miembro puede salirse:
 
 1. Selecciona el grupo en **Mis grupos** y presiona **Salir del grupo**.
-2. Confirma con **Sí**. Abajo verás *"Saliste del grupo '…'"*.
+2. Confirma con **Yes**. Abajo verás *"Saliste del grupo '…'"*.
 
 - Si eres el dueño y sales, **el grupo pasa al miembro más antiguo**, que se convierte en el nuevo dueño.
 - **Regla del mínimo de 3:** un grupo siempre necesita al menos 3 integrantes, contando a los miembros y a las
   invitaciones pendientes. Si alguien sale, lo sacan o rechaza su invitación y quedan menos de 3, **el sistema
   elimina el grupo automáticamente, incluyendo su historial**, y avisa a los que quedaban.
 
-[CAPTURA: confirmación "¿Salir del grupo …?" con el aviso del mínimo de 3 integrantes]
+![Confirmación para salir del grupo](../capturas/grupos-salir.png)
 
 ---
 
@@ -153,11 +156,11 @@ Puedes borrar tu cuenta en cualquier momento desde la ventana **Usuarios**.
 
 1. Presiona el botón rojo **Eliminar cuenta** (arriba a la derecha, debajo de **Cerrar sesión**).
 2. Aparece el cuadro **"Eliminar mi cuenta"** con la advertencia *"Esto borra tu cuenta para siempre."*.
-3. Escribe tu contraseña para confirmar y presiona **Aceptar**.
+3. Escribe tu contraseña para confirmar y presiona **OK**.
 4. Si la contraseña es correcta verás *"Tu cuenta se eliminó."*, se cierran tus ventanas y vuelves al inicio de
    sesión. Si es incorrecta verás *"La contraseña no es correcta"* y no se borra nada.
 
-[CAPTURA: cuadro "Eliminar mi cuenta" pidiendo la contraseña]
+![Cuadro "Eliminar mi cuenta" pidiendo la contraseña](../capturas/eliminar-cuenta.png)
 
 **¿Qué se borra?** La eliminación es **en cascada**:
 
@@ -186,7 +189,7 @@ pasa en el sistema.
    de `servidor.properties` sean correctos. Si dice *"El puerto 5000 ya está en uso"*, ya hay otro servidor
    abierto: ciérralo primero.
 
-[CAPTURA: ventana del servidor recién iniciada]
+![Ventana del servidor recién iniciada](../capturas/servidor-inicio.png)
 
 ### 3.2 Partes de la ventana
 
@@ -202,7 +205,7 @@ se conecta, inicios de sesión fallidos, cuentas creadas o eliminadas, amistades
 mensajes**. Cada línea tiene la hora, la categoría (por ejemplo `ACCESO`, `CHAT_AMIGOS`, `GRUPOS`, `CHAT_GRUPOS`),
 el usuario y lo que pasó. A la derecha de los botones se ve el número de eventos.
 
-[CAPTURA: ventana del servidor con la lista de conectados y el historial de eventos en vivo]
+![Ventana del servidor con los usuarios conectados y el historial de eventos en vivo](../capturas/servidor-historial.png)
 
 ### 3.3 Botones y filtro
 
@@ -211,6 +214,6 @@ el usuario y lo que pasó. A la derecha de los botones se ve el número de event
 | **Filtrar:** | Escribe una palabra (un usuario, un grupo, `CHAT_GRUPOS`…) y solo se muestran las líneas que la contienen. Bórrala para ver todo otra vez. |
 | **Cargar historial completo (BD)** | Trae desde la base de datos (tabla `log_eventos`) los eventos guardados, aunque hayan pasado antes de abrir esta ventana. Al final aparece la línea *"──── (arriba: historial guardado en la BD) ────"*. |
 | **Limpiar vista** | Borra lo que se ve en pantalla. No borra nada de la base de datos. |
-| **Detener servidor** | Pregunta *"¿Detener el servidor? Todos los clientes se desconectarán."*. Si respondes **Sí**, el servidor se apaga y todos los clientes se desconectan. Cerrar la ventana con la X hace la misma pregunta. |
+| **Detener servidor** | Pregunta *"¿Detener el servidor? Todos los clientes se desconectarán."*. Si respondes **Yes**, el servidor se apaga y todos los clientes se desconectan. Cerrar la ventana con la X hace la misma pregunta. |
 
-[CAPTURA: historial filtrado con la palabra CHAT_GRUPOS]
+![Historial filtrado con la palabra CHAT_GRUPOS](../capturas/servidor-filtro.png)

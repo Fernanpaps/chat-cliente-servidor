@@ -19,7 +19,7 @@
 |---|---|---|---|
 | Elliot García López | 22300923 | ElliotOnGod | 1 — Servidor y comunicación |
 | José Fernando León López | [Matrícula] | Fernanpaps | 2 — Cliente y conexión compartida |
-| Elizabeth [Apellidos] | [Matrícula] | ELI2116 | 3 — Base de datos y registro del servidor |
+| Elizabeth Mendoza Leaño | 22300887 | ELI2116 | 3 — Base de datos y registro del servidor |
 | Emily Gabriela González Frausto | 23100137 | Gabygaby11 | 4 — Acceso y cuentas |
 | Ángel de Jesús Silva Ceja | 22300961 | a22300961-sys | 5 y 6 — Lista global, presencia y Chat de Usuarios |
 | León Alejandro Rodríguez González | 22100171 | a22100171-creator | 7 y 8 — Amistades y Chat de Amigos |
@@ -68,7 +68,7 @@
 
 **Profesor:** [Nombre del profesor]
 **Grupo:** [Grupo] · **Equipo:** [Número o nombre del equipo]
-**Integrantes:** Elliot García López · José Fernando León López · Elizabeth [Apellidos] ·
+**Integrantes:** Elliot García López · José Fernando León López · Elizabeth Mendoza Leaño ·
 Emily Gabriela González Frausto · Ángel de Jesús Silva Ceja · León Alejandro Rodríguez González ·
 Xiomara González Valle · Jossué Moisés Avilés González · Oscar López García
 

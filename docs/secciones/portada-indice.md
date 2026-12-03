@@ -17,14 +17,15 @@
 
 | Integrante | Matrícula | Usuario de GitHub | Parte |
 |---|---|---|---|
-| [Nombre] | [Matrícula] | ElliotOnGod | 1 — Servidor y comunicación |
-| [Nombre] | [Matrícula] | Fernanpaps | 2 — Cliente y conexión compartida |
-| [Nombre] | [Matrícula] | ELI2116 | 3 — Base de datos y registro del servidor |
-| [Nombre] | [Matrícula] | Gabygaby11 | 4 — Acceso y cuentas |
-| [Nombre] | [Matrícula] | a22300961-sys | 5 y 6 — Lista global, presencia y Chat de Usuarios |
-| [Nombre] | [Matrícula] | a22100171-creator | 7 y 8 — Amistades y Chat de Amigos |
-| [Nombre] | [Matrícula] | xiomijinxiomi | 9 — Administración de grupos |
-| [Nombre] | [Matrícula] | XDAura67 | 10 — Chat de Grupos |
+| Elliot García López | 22300923 | ElliotOnGod | 1 — Servidor y comunicación |
+| José Fernando León López | [Matrícula] | Fernanpaps | 2 — Cliente y conexión compartida |
+| Elizabeth [Apellidos] | [Matrícula] | ELI2116 | 3 — Base de datos y registro del servidor |
+| Emily Gabriela González Frausto | 23100137 | Gabygaby11 | 4 — Acceso y cuentas |
+| Ángel de Jesús Silva Ceja | 22300961 | a22300961-sys | 5 y 6 — Lista global, presencia y Chat de Usuarios |
+| León Alejandro Rodríguez González | 22100171 | a22100171-creator | 7 y 8 — Amistades y Chat de Amigos |
+| Xiomara González Valle | 21300449 | xiomijinxiomi | 9 — Administración de grupos |
+| Jossué Moisés Avilés González | 21100279 | XDAura67 | 10 — Chat de Grupos |
+| Oscar López García | 22300874 | oscarlopez-1 | Integración de la documentación (PDF) |
 
 **Fecha de entrega:** [Fecha]
 
@@ -67,7 +68,9 @@
 
 **Profesor:** [Nombre del profesor]
 **Grupo:** [Grupo] · **Equipo:** [Número o nombre del equipo]
-**Integrantes:** [mismos nombres de la primera portada]
+**Integrantes:** Elliot García López · José Fernando León López · Elizabeth [Apellidos] ·
+Emily Gabriela González Frausto · Ángel de Jesús Silva Ceja · León Alejandro Rodríguez González ·
+Xiomara González Valle · Jossué Moisés Avilés González · Oscar López García
 
 **Fecha de entrega:** [Fecha]
 

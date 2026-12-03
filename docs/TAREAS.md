@@ -13,6 +13,7 @@ crea los archivos en `docs/` y abre el Pull Request desde la cuenta de cada quie
 | a22100171-creator | 7 y 8 | Agregar amigo y chatear aunque esté desconectado | Descripción del sistema | [#14](https://github.com/Fernanpaps/chat-cliente-servidor/issues/14) |
 | xiomijinxiomi | 9 | Crear un grupo e invitar amigos | ¿Cómo se usa? (parte 1) | [#15](https://github.com/Fernanpaps/chat-cliente-servidor/issues/15) |
 | XDAura67 | 10 | Mensaje a un grupo y leer su historial | ¿Cómo se usa? (parte 2) | [#16](https://github.com/Fernanpaps/chat-cliente-servidor/issues/16) |
+| oscarlopez-1 | — | — | Integrar todo en los PDF de entrega (`docs/pdf/`) | [#26](https://github.com/Fernanpaps/chat-cliente-servidor/issues/26) |
 
 **Todos** escriben además su **conclusión** (`docs/<usuario>/conclusion.md`) con sus propias palabras.
 
